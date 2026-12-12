@@ -1,0 +1,29 @@
+// The cloud-save store interface.
+//
+// The Worker only talks to the store through openStore(env), and only uses the
+// methods listed below. Today they run in the GameStore Durable Object
+// (./store-do.mjs) on Cloudflare. To move accounts and saves to a NAS later,
+// write a class with the same methods that calls the NAS over HTTPS, return it
+// here when env.STORE_BACKEND === "nas", and copy the data across with
+// GET /gm/api/export. Nothing else in the Worker or the game has to change.
+//
+//   createPlayer({name, nameKey, passHash, salt, country}) -> {id} | {error: "taken"}
+//   findPlayer(nameKey)                      -> {id, name, passHash, salt, banned, banReason} | null
+//   touchPlayer(id, {country, login})
+//   createSession(tokenHash, playerId, ttlMs)
+//   getSession(tokenHash)                    -> {id, name, banned, banReason} | null
+//   deleteSession(tokenHash)
+//   getSave(playerId)                        -> {rev, data (JSON text) | null, updated, updatedBy}
+//   putSave(playerId, {baseRev, data, summary, by, force}) -> {rev} | {conflict, rev, data, updatedBy}
+//   recordVisit(day, [[kind, value], ...])
+//   allow(key, limit, windowMs)              -> boolean (rate limit)
+//   getSetting(key) / setSetting(key, value)
+//   stats(), visitsReport(fromDay), listPlayers({q, limit, offset, sort}), getPlayer(id),
+//   getSaveVersion(id, rev), setBanned(id, banned, reason), setPassword(id, passHash, salt),
+//   renamePlayer(id, name, nameKey), deletePlayer(id), log(action, playerId, detail),
+//   listLog(limit), exportAll()
+export function openStore(env) {
+  const backend = String(env.STORE_BACKEND ?? "cloudflare");
+  if (backend !== "cloudflare") throw new Error(`Unknown STORE_BACKEND ${backend}`);
+  return env.STORE.get(env.STORE.idFromName("game-store-v1"));
+}

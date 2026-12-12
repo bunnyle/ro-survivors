@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>RO Survivors GM</title>
+<style>
+:root { --bg:#f3f6fb; --card:#fff; --line:#d6deea; --text:#1f2a3d; --muted:#66738a; --accent:#3b6cb7; --bad:#c0392b; --ok:#2e8b57; }
+* { box-sizing: border-box; }
+body { margin:0; font:14px/1.5 system-ui, -apple-system, "PingFang TC", "Microsoft JhengHei", sans-serif; background:var(--bg); color:var(--text); }
+header { display:flex; align-items:center; gap:16px; padding:12px 20px; background:#24324a; color:#fff; }
+header h1 { font-size:17px; margin:0; }
+nav button { background:none; border:0; color:#cfd9ea; font:inherit; padding:6px 10px; border-radius:6px; cursor:pointer; }
+nav button.on { background:#3b4e70; color:#fff; }
+header .sp { flex:1; }
+main { max-width:1180px; margin:0 auto; padding:18px; }
+.card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:16px; margin-bottom:16px; }
+.card h2 { font-size:15px; margin:0 0 12px; }
+.grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); gap:12px; }
+.stat { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:12px; }
+.stat b { display:block; font-size:22px; }
+.stat span { color:var(--muted); font-size:12px; }
+table { width:100%; border-collapse:collapse; }
+th, td { text-align:left; padding:6px 8px; border-bottom:1px solid var(--line); vertical-align:top; }
+th { color:var(--muted); font-weight:600; font-size:12px; }
+tr.click { cursor:pointer; } tr.click:hover { background:#eef3fb; }
+.bar { height:10px; background:var(--accent); border-radius:3px; min-width:2px; }
+.two { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+@media (max-width:800px) { .two { grid-template-columns:1fr; } }
+input, select, textarea { font:inherit; padding:7px 9px; border:1px solid var(--line); border-radius:7px; background:#fff; }
+textarea { width:100%; min-height:260px; font:12px/1.4 ui-monospace, Menlo, monospace; }
+button.b { font:inherit; padding:7px 12px; border-radius:7px; border:1px solid var(--accent); background:var(--accent); color:#fff; cursor:pointer; }
+button.b.ghost { background:#fff; color:var(--accent); }
+button.b.danger { border-color:var(--bad); background:var(--bad); }
+button.b:disabled { opacity:.5; cursor:default; }
+.row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin:8px 0; }
+.muted { color:var(--muted); }
+.tag { display:inline-block; padding:1px 7px; border-radius:10px; font-size:12px; background:#e6ecf6; }
+.tag.bad { background:#fbe3e0; color:var(--bad); }
+#login { max-width:360px; margin:12vh auto; }
+#toast { position:fixed; bottom:18px; left:50%; transform:translateX(-50%); background:#24324a; color:#fff; padding:9px 16px; border-radius:8px; display:none; }
+.hidden { display:none !important; }
+</style>
+</head>
+<body>
+<div id="login" class="card hidden">
+  <h2>RO Survivors GM 後台</h2>
+  <p class="muted">輸入 Cloudflare 設定嘅 ADMIN_KEY。</p>
+  <form id="login-form" class="row">
+    <input id="key" type="password" autocomplete="current-password" placeholder="ADMIN_KEY" style="flex:1">
+    <button class="b">登入</button>
+  </form>
+  <p id="login-msg" class="muted"></p>
+</div>
+
+<div id="app" class="hidden">
+<header>
+  <h1>RO Survivors GM</h1>
+  <nav>
+    <button data-tab="overview" class="on">總覽</button>
+    <button data-tab="players">玩家</button>
+    <button data-tab="settings">公告與設定</button>
+    <button data-tab="log">操作記錄</button>
+  </nav>
+  <span class="sp"></span>
+  <button class="b ghost" id="logout">登出</button>
+</header>
+<main>
+  <section id="tab-overview">
+    <div class="grid" id="stats"></div>
+    <div class="card" style="margin-top:16px">
+      <h2>最近 30 日訪問 <span class="muted">（每個瀏覽器每次開遊戲計一次）</span></h2>
+      <table id="days"></table>
+    </div>
+    <div class="two">
+      <div class="card"><h2>國家／地區（30 日）</h2><table id="t-country"></table></div>
+      <div class="card"><h2>來源網站（30 日）</h2><table id="t-referrer"></table></div>
+      <div class="card"><h2>裝置（30 日）</h2><table id="t-device"></table></div>
+      <div class="card"><h2>語言（30 日）</h2><table id="t-lang"></table></div>
+    </div>
+    <div class="card"><h2>組隊房（而家）</h2><div id="party"></div></div>
+  </section>
+
+  <section id="tab-players" class="hidden">
+    <div class="card">
+      <div class="row">
+        <input id="q" placeholder="搵玩家名" style="flex:1">
+        <select id="sort"><option value="last_seen">最近上線</option><option value="created">最新註冊</option><option value="name">名</option></select>
+        <button class="b" id="search">搵</button>
+      </div>
+      <table id="players"></table>
+      <div class="row"><button class="b ghost" id="prev">上一頁</button><span id="page" class="muted"></span><button class="b ghost" id="next">下一頁</button></div>
+    </div>
+    <div class="card hidden" id="detail"></div>
+  </section>
+
+  <section id="tab-settings" class="hidden">
+    <div class="card">
+      <h2>遊戲公告／維護</h2>
+      <p class="muted">玩家嘅遊戲每隔一陣會讀取呢個狀態。「維護」會令遊戲顯示維護畫面。</p>
+      <div class="row">
+        <select id="ann-state"><option value="ok">無</option><option value="info">資訊</option><option value="warn">警告</option><option value="maintenance">維護</option></select>
+        <input id="ann-msg" placeholder="公告內容" style="flex:1" maxlength="500">
+        <button class="b" id="ann-save">儲存</button>
+      </div>
+    </div>
+    <div class="card">
+      <h2>註冊</h2>
+      <div class="row"><span id="reg-state"></span><button class="b ghost" id="reg-toggle"></button></div>
+    </div>
+    <div class="card">
+      <h2>匯出全部資料</h2>
+      <p class="muted">下載所有帳號同存檔（JSON），用嚟備份或者之後搬去 NAS。密碼只係雜湊值。</p>
+      <a class="b" id="export" href="/gm/api/export" style="text-decoration:none;display:inline-block">下載</a>
+    </div>
+  </section>
+
+  <section id="tab-log" class="hidden">
+    <div class="card"><h2>GM 操作記錄</h2><table id="log"></table></div>
+  </section>
+</main>
+</div>
+<div id="toast"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const JOBS = {};
+function h(tag, attrs = {}, ...kids) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === "on") for (const [e, f] of Object.entries(v)) el.addEventListener(e, f);
+    else if (k === "class") el.className = v;
+    else el.setAttribute(k, v);
+  }
+  for (const kid of kids.flat()) if (kid != null && kid !== false) el.append(kid instanceof Node ? kid : String(kid));
+  return el;
+}
+const fmt = t => t ? new Date(t).toLocaleString("zh-HK", { dateStyle: "short", timeStyle: "short" }) : "—";
+const kb = n => n == null ? "—" : n > 1048576 ? (n / 1048576).toFixed(1) + " MB" : (n / 1024).toFixed(1) + " KB";
+function toast(text) { const t = $("toast"); t.textContent = text; t.style.display = "block"; clearTimeout(toast.t); toast.t = setTimeout(() => t.style.display = "none", 2600); }
+
+async function api(path, opts = {}) {
+  const res = await fetch("/gm/api/" + path, { method: opts.method ?? "GET", headers: { "x-gm": "1", ...(opts.body ? { "content-type": "application/json" } : {}) }, body: opts.body ? JSON.stringify(opts.body) : undefined, credentials: "same-origin" });
+  const body = await res.json().catch(() => ({}));
+  if (res.status === 401 && path !== "login") { showLogin(); throw new Error("login"); }
+  if (!res.ok) throw new Error(body.error || res.status);
+  return body;
+}
+const ERR = { wrong: "Key 唔啱", slow: "試太多次，等 15 分鐘", badName: "名要 3–16 個字、數字或 _", badPassword: "密碼要 6–128 個字", taken: "個名已經有人用", confirm: "要輸入啱個玩家名先刪到", bad: "唔係有效嘅 RO Survivors 存檔 JSON", tooBig: "存檔太大" };
+const err = e => ERR[e.message] ?? ("出錯：" + e.message);
+
+function showLogin() { $("app").classList.add("hidden"); $("login").classList.remove("hidden"); }
+$("login-form").onsubmit = async e => {
+  e.preventDefault();
+  try { await api("login", { method: "POST", body: { key: $("key").value } }); $("key").value = ""; start(); }
+  catch (x) { $("login-msg").textContent = err(x); }
+};
+$("logout").onclick = async () => { await api("logout", { method: "POST" }).catch(() => {}); showLogin(); };
+
+document.querySelectorAll("nav button").forEach(b => b.onclick = () => tab(b.dataset.tab));
+function tab(name) {
+  document.querySelectorAll("nav button").forEach(b => b.classList.toggle("on", b.dataset.tab === name));
+  for (const t of ["overview", "players", "settings", "log"]) $("tab-" + t).classList.toggle("hidden", t !== name);
+  ({ overview: loadOverview, players: loadPlayers, settings: loadOverview, log: loadLog })[name]();
+}
+
+function topTable(el, rows, label) {
+  const max = Math.max(1, ...rows.map(r => r[1]));
+  el.replaceChildren(h("tr", {}, h("th", {}, label), h("th", {}, "次數"), h("th", { style: "width:45%" }, "")),
+    ...rows.slice(0, 12).map(([k, n]) => h("tr", {}, h("td", {}, k), h("td", {}, n), h("td", {}, h("div", { class: "bar", style: `width:${n / max * 100}%` })))));
+  if (!rows.length) el.append(h("tr", {}, h("td", { class: "muted" }, "未有資料")));
+}
+
+async function loadOverview() {
+  const o = await api("overview");
+  const s = o.stats;
+  const views = {}, news = {}, by = { country: {}, referrer: {}, device: {}, lang: {} };
+  let total = 0;
+  for (const v of o.visits) {
+    if (v.kind === "views") { views[v.day] = v.count; total += v.count; }
+    else if (v.kind === "new") news[v.day] = v.count;
+    else if (by[v.kind]) by[v.kind][v.value] = (by[v.kind][v.value] ?? 0) + v.count;
+  }
+  $("stats").replaceChildren(...[
+    ["註冊玩家", s.players], ["24 小時內上線", s.activeDay], ["7 日內上線", s.activeWeek], ["7 日新註冊", s.newWeek],
+    ["今日訪問", views[o.today] ?? 0], ["30 日訪問", total], ["雲端存檔", s.saves + "（" + kb(s.saveBytes) + "）"], ["封鎖中", s.banned],
+  ].map(([l, v]) => h("div", { class: "stat" }, h("b", {}, v), h("span", {}, l))));
+  const days = [];
+  for (let i = 29; i >= 0; i--) days.push(new Date(Date.now() - i * 864e5).toISOString().slice(0, 10));
+  const max = Math.max(1, ...days.map(d => views[d] ?? 0));
+  $("days").replaceChildren(h("tr", {}, h("th", {}, "日期"), h("th", {}, "訪問"), h("th", {}, "新瀏覽器"), h("th", { style: "width:55%" }, "")),
+    ...days.reverse().map(d => h("tr", {}, h("td", {}, d), h("td", {}, views[d] ?? 0), h("td", {}, news[d] ?? 0), h("td", {}, h("div", { class: "bar", style: `width:${(views[d] ?? 0) / max * 100}%` })))));
+  const sorted = m => Object.entries(m).sort((a, b) => b[1] - a[1]);
+  topTable($("t-country"), sorted(by.country), "國家");
+  topTable($("t-referrer"), sorted(by.referrer), "來源");
+  topTable($("t-device"), sorted(by.device), "裝置");
+  topTable($("t-lang"), sorted(by.lang), "語言");
+  const p = o.party;
+  $("party").replaceChildren(p ? h("span", {}, `開緊 ${p.rooms} 間房（每間最多 ${p.limit} 人）`) : h("span", { class: "muted" }, "讀唔到組隊伺服器"));
+  $("ann-state").value = o.announcement.state; $("ann-msg").value = o.announcement.message ?? "";
+  $("reg-state").textContent = o.registrationClosed ? "註冊已關閉" : "註冊開放中";
+  $("reg-toggle").textContent = o.registrationClosed ? "開放註冊" : "關閉註冊";
+  $("reg-toggle").onclick = async () => { await api("registration", { method: "POST", body: { open: o.registrationClosed } }); toast("已更新"); loadOverview(); };
+}
+
+$("ann-save").onclick = async () => {
+  if ($("ann-state").value === "maintenance" && !confirm("維護模式會令玩家入唔到遊戲，確定？")) return;
+  try { await api("announcement", { method: "POST", body: { state: $("ann-state").value, message: $("ann-msg").value } }); toast("公告已儲存"); }
+  catch (x) { toast(err(x)); }
+};
+
+let offset = 0;
+$("search").onclick = () => { offset = 0; loadPlayers(); };
+$("q").onkeydown = e => { if (e.key === "Enter") { offset = 0; loadPlayers(); } };
+$("prev").onclick = () => { offset = Math.max(0, offset - 50); loadPlayers(); };
+$("next").onclick = () => { offset += 50; loadPlayers(); };
+const chars = list => (list ?? []).map(c => `${c.name}（${c.job} Lv${c.level}/${c.jobLevel}）`).join("、") || "—";
+
+async function loadPlayers() {
+  const r = await api(`players?q=${encodeURIComponent($("q").value)}&sort=${$("sort").value}&offset=${offset}`);
+  $("players").replaceChildren(h("tr", {}, ...["#", "玩家", "角色", "最近上線", "註冊", "地區", "存檔", ""].map(t => h("th", {}, t))),
+    ...r.rows.map(p => h("tr", { class: "click", on: { click: () => openPlayer(p.id) } },
+      h("td", {}, p.id), h("td", {}, p.name), h("td", {}, chars(p.summary)), h("td", {}, fmt(p.lastSeen)), h("td", {}, fmt(p.created)),
+      h("td", {}, p.country || "—"), h("td", {}, p.rev ? `rev ${p.rev} · ${kb(p.size)}` : "—"), h("td", {}, p.banned ? h("span", { class: "tag bad" }, "封鎖") : ""))));
+  if (!r.rows.length) $("players").append(h("tr", {}, h("td", { class: "muted", colspan: 8 }, "冇玩家")));
+  $("page").textContent = `${r.total} 個玩家 · 第 ${Math.floor(offset / 50) + 1} 頁`;
+  $("prev").disabled = offset === 0; $("next").disabled = offset + 50 >= r.total;
+}
+
+async function openPlayer(id) {
+  const p = await api("player/" + id);
+  const d = $("detail");
+  d.classList.remove("hidden");
+  const editor = h("textarea", { spellcheck: "false" });
+  const act = (label, fn, cls = "b ghost") => h("button", { class: cls, on: { click: async () => { try { await fn(); } catch (x) { if (x.message !== "cancel") toast(err(x)); } } } }, label);
+  const cancel = () => { throw new Error("cancel"); };
+  d.replaceChildren(
+    h("h2", {}, `${p.name} `, h("span", { class: "muted" }, `#${p.id}`), p.banned ? h("span", { class: "tag bad" }, ` 封鎖：${p.banReason || "冇原因"}`) : ""),
+    h("p", { class: "muted" }, `註冊 ${fmt(p.created)} · 最近上線 ${fmt(p.lastSeen)} · 登入 ${p.logins} 次 · 地區 ${p.country || "—"} · 登入中裝置 ${p.sessions}`),
+    h("table", {}, h("tr", {}, ...["角色", "職業", "Base Lv", "Job Lv"].map(t => h("th", {}, t))),
+      ...(p.summary ?? []).map(c => h("tr", {}, h("td", {}, c.name), h("td", {}, c.job), h("td", {}, c.level), h("td", {}, c.jobLevel)))),
+    h("div", { class: "row" },
+      act(p.banned ? "解除封鎖" : "封鎖", async () => {
+        const reason = p.banned ? "" : prompt("封鎖原因（玩家會見到）", "");
+        if (reason === null) cancel();
+        await api(`player/${id}/ban`, { method: "POST", body: { banned: !p.banned, reason } }); toast("已更新"); openPlayer(id); loadPlayers();
+      }, p.banned ? "b" : "b danger"),
+      act("重設密碼", async () => {
+        const pw = prompt("新密碼（6–128 個字）"); if (!pw) cancel();
+        await api(`player/${id}/password`, { method: "POST", body: { password: pw } }); toast("密碼已重設，玩家要重新登入");
+      }),
+      act("改名", async () => {
+        const name = prompt("新帳號名", p.name); if (!name) cancel();
+        await api(`player/${id}/rename`, { method: "POST", body: { name } }); toast("已改名"); openPlayer(id); loadPlayers();
+      }),
+      act("刪除帳號", async () => {
+        const name = prompt(`會永久刪除帳號同雲端存檔，冇得還原。輸入「${p.name}」確認`); if (name === null) cancel();
+        await api(`player/${id}/delete`, { method: "POST", body: { confirm: name } }); toast("已刪除"); d.classList.add("hidden"); loadPlayers();
+      }, "b danger")),
+    h("h2", { style: "margin-top:16px" }, "雲端存檔"),
+    p.rev ? h("p", { class: "muted" }, `rev ${p.rev} · ${kb(p.size)} · ${fmt(p.saveUpdated)} · 由 ${p.updatedBy === "gm" ? "GM" : "玩家"} 寫入`) : h("p", { class: "muted" }, "未有雲端存檔"),
+    h("div", { class: "row" },
+      p.rev ? h("a", { class: "b ghost", href: `/gm/api/player/${id}/save`, style: "text-decoration:none" }, "下載 JSON") : "",
+      p.rev ? act("喺下面編輯", async () => { const r = await fetch(`/gm/api/player/${id}/save`, { headers: { "x-gm": "1" } }); editor.value = JSON.stringify(await r.json(), null, 2); editor.scrollIntoView({ behavior: "smooth" }); }) : "",
+      act("儲存下面嘅 JSON 做新存檔", async () => {
+        let save; try { save = JSON.parse(editor.value); } catch { toast("JSON 格式錯"); cancel(); }
+        if (!confirm("玩家下次同步時會載入呢個存檔，佢部機入面嘅進度會被取代。確定？")) cancel();
+        await api(`player/${id}/save`, { method: "PUT", body: { save } }); toast("已儲存"); openPlayer(id);
+      }, "b")),
+    editor,
+    h("h2", { style: "margin-top:16px" }, "舊版本（最近 10 個）"),
+    h("table", {}, h("tr", {}, ...["rev", "時間", "寫入", "大小", ""].map(t => h("th", {}, t))),
+      ...(p.versions ?? []).map(v => h("tr", {}, h("td", {}, v.rev), h("td", {}, fmt(v.updated)), h("td", {}, v.updatedBy === "gm" ? "GM" : "玩家"), h("td", {}, kb(v.size)),
+        h("td", {}, h("a", { href: `/gm/api/player/${id}/save?rev=${v.rev}` }, "下載"), " ",
+          v.rev !== p.rev ? act("還原", async () => { if (!confirm(`還原到 rev ${v.rev}？`)) cancel(); await api(`player/${id}/restore`, { method: "POST", body: { rev: v.rev } }); toast("已還原"); openPlayer(id); }) : "")))),
+  );
+  d.scrollIntoView({ behavior: "smooth" });
+}
+
+async function loadLog() {
+  const rows = await api("log");
+  $("log").replaceChildren(h("tr", {}, ...["時間", "動作", "玩家", "詳情"].map(t => h("th", {}, t))),
+    ...rows.map(r => h("tr", {}, h("td", {}, fmt(r.at)), h("td", {}, r.action), h("td", {}, r.name ?? (r.playerId ? "#" + r.playerId : "")), h("td", {}, r.detail))));
+}
+
+async function start() {
+  try { await loadOverview(); } catch { return; }
+  $("login").classList.add("hidden"); $("app").classList.remove("hidden"); tab("overview");
+}
+start();
+</script>
+</body>
+</html>

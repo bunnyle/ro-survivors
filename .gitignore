@@ -7,3 +7,7 @@ server/.secrets/
 test-results/
 __pycache__/
 /.impeccable/review/
+
+# Local Cloudflare secrets
+.dev.vars
+.wrangler/

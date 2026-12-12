@@ -3,6 +3,10 @@
 import "./node-shims.mjs";
 import { DurableObject } from "cloudflare:workers";
 import { createPartyServer } from "../server/party-server.mjs";
+import { handleCloudApi } from "./cloud/api.mjs";
+import { handleGm } from "./cloud/gm.mjs";
+import { openStore } from "./cloud/store.mjs";
+export { GameStore } from "./cloud/store-do.mjs";
 
 const PREFIX = "/party";
 // Same-site requests are tagged with this origin before they reach the room
@@ -40,6 +44,23 @@ export default {
       if (headers.get("origin") === url.origin) headers.set("origin", SELF_ORIGIN);
       const stub = env.PARTY.get(env.PARTY.idFromName("party-v2"));
       return stub.fetch(new Request(inner, { method: request.method, headers, body: request.body }));
+    }
+    // Player accounts and cloud saves.
+    if (url.pathname.startsWith("/cloud/api/")) {
+      return handleCloudApi(request, env, url.pathname.slice("/cloud/api/".length));
+    }
+    // GM backend (needs the ADMIN_KEY secret).
+    if (url.pathname === "/gm" || url.pathname.startsWith("/gm/")) {
+      return handleGm(request, env, url.pathname.slice("/gm".length));
+    }
+    // The game polls this for maintenance and news banners; the GM can set one.
+    if (url.pathname === "/status.json") {
+      try {
+        const announcement = await openStore(env).getSetting("announcement");
+        if (announcement) return Response.json(announcement, { headers: { "cache-control": "no-store" } });
+      } catch (error) {
+        console.error("status", error);
+      }
     }
     return env.ASSETS.fetch(request);
   },

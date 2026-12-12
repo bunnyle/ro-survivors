@@ -7,6 +7,8 @@
   "main": "cloudflare/worker.mjs",
   "compatibility_date": "2026-12-01",
   "compatibility_flags": ["nodejs_compat"],
+  // The GM page is bundled as text.
+  "rules": [{ "type": "Text", "globs": ["**/*.html"], "fallthrough": true }],
   "alias": {
     "ws": "./cloudflare/node-shims.mjs",
     "node:http": "./cloudflare/node-shims.mjs"
@@ -15,18 +17,30 @@
     "directory": "./dist",
     "binding": "ASSETS",
     "not_found_handling": "none",
-    "run_worker_first": ["/standalone-party-config.json", "/party", "/party/*"]
+    "run_worker_first": ["/standalone-party-config.json", "/party", "/party/*", "/cloud/*", "/gm", "/gm/*", "/status.json"]
   },
   "durable_objects": {
-    "bindings": [{ "name": "PARTY", "class_name": "PartyRooms" }]
+    "bindings": [
+      { "name": "PARTY", "class_name": "PartyRooms" },
+      { "name": "STORE", "class_name": "GameStore" }
+    ]
   },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["PartyRooms"] }],
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["PartyRooms"] },
+    { "tag": "v2", "new_sqlite_classes": ["GameStore"] }
+  ],
   "vars": {
     // "false" turns multiplayer off and serves the upstream config file as is.
     "PARTY_ENABLED": "true",
     // Other sites (comma separated) that may use this room server, e.g. https://*.github.io
     "ALLOWED_ORIGINS": "",
-    "MAX_ROOMS": "32"
+    "MAX_ROOMS": "32",
+    // Player accounts + cloud saves at /cloud/api. "false" hides them.
+    "ACCOUNTS_ENABLED": "true",
+    // Where accounts and saves live: "cloudflare" (Durable Object). See cloudflare/cloud/store.mjs.
+    "STORE_BACKEND": "cloudflare"
+    // The GM backend at /gm needs a secret named ADMIN_KEY (12+ characters),
+    // added in the dashboard: Workers & Pages > ro-survivors > Settings > Variables and Secrets.
   },
   "observability": { "enabled": true }
 }

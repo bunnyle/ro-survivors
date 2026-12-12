@@ -18,13 +18,43 @@
    - Root directory：`/`，Production branch：`main`
 3. 按 Deploy。完成後網址是 `https://ro-survivors.<你的子網域>.workers.dev`，也可在 Settings → Domains & Routes 加自訂網域。
 
-之後每次 push 到 `main`（包括 Auto Sync 合併上游正式版）都會自動重新部署。
+之後每次 push 到 `main` 都會自動重新部署。上游的 Auto Sync 工作流程已停用，想合併上游新版時要手動在 GitHub Actions 開回或自行合併。
 
 ## 設定（`wrangler.jsonc` 的 `vars`）
 
 - `PARTY_ENABLED`：`"false"` 會關閉自帶組隊服務，改用上游的設定檔。
 - `ALLOWED_ORIGINS`：其他也可使用這個房間服務的網站，逗號分隔，例如 `https://bunnyle.github.io`。同一網站（workers.dev 或自訂網域）不用列。
 - `MAX_ROOMS`：同時房間上限，預設 32。
+- `ACCOUNTS_ENABLED`：`"false"` 會關閉玩家帳號與雲端存檔 API（遊戲照樣用瀏覽器存檔）。
+- `REGISTRATION_OPEN`：`"false"` 會停止新註冊（GM 後台亦可即時開關）。
+- `STORE_BACKEND`：目前只有 `"cloudflare"`，日後搬去 NAS 時加新後端。
+- **`ADMIN_KEY`（密鑰，不放在這檔案）**：GM 後台登入密碼，至少 12 個字元。在 Cloudflare 主控台 Workers & Pages → ro-survivors → Settings → Variables and Secrets → Add → Type 選 Secret，名稱 `ADMIN_KEY`。未設定時 `/gm` 會停用。
+
+## 玩家帳號與雲端存檔
+
+- 選角畫面的「雲端存檔」按鈕：玩家用帳號名＋密碼註冊或登入，之後每分鐘及離開頁面時自動上傳；換裝置登入會自動下載。兩邊進度不同時會問玩家用邊個，選雲端前先下載本機備份。
+- 不登入也可以照舊玩，匯出／匯入存檔不變。存檔格式就是「匯出存檔」的 JSON。
+- 伺服器：`cloudflare/cloud/api.mjs`（`/cloud/api/*`），資料存在 SQLite Durable Object `GameStore`（`cloudflare/cloud/store-do.mjs`）。密碼用 PBKDF2-SHA256 加鹽雜湊，登入、註冊、上傳都有每 IP 頻率限制。每個玩家保留最近 10 個存檔版本。
+- 沒有找回密碼功能（沒有電郵），玩家忘記密碼要由 GM 重設。
+
+## GM 後台（`/gm`）
+
+用 `ADMIN_KEY` 登入（Cookie 12 小時、只限 `/gm`）。功能：
+
+- **總覽**：玩家數、24 小時／7 日活躍、7 日新註冊、存檔總量、30 日每日訪問與新訪客、國家、來源網站、裝置、語言、`?ref=` 推廣碼、目前組隊房間。
+- **玩家**：搜尋、排序、角色等級一覽、下載／編輯存檔、還原舊版本、封鎖（附原因）、重設密碼、改名、刪除帳號。GM 改過的存檔，玩家下次開遊戲會自動套用。
+- **公告與設定**：遊戲頂部公告或維護訊息（經 `status.json` 顯示）、開關註冊、匯出全部資料。
+- **操作記錄**：GM 登入與每個操作。
+
+流量統計只存每日計數，不保存個別瀏覽紀錄；頻率限制會短暫記住 IP。Cloudflare 主控台的 Analytics 另外有請求數與頻寬。
+
+## 搬去 NAS
+
+所有讀寫都經 `cloudflare/cloud/store.mjs` 的 `openStore()`，介面方法列在檔案註解。搬遷步驟：
+
+1. GM 後台「匯出全部資料」（或 `GET /gm/api/export`）下載 JSON，內含玩家、密碼雜湊、存檔、版本、統計與設定。
+2. 在 NAS 實作同一組方法（例如 Node + SQLite），匯入該 JSON。
+3. 加一個 `STORE_BACKEND` 值指去 NAS，或把 `/cloud/*` 與 `/gm*` 直接反向代理到 NAS。玩家帳號密碼不用重設。
 
 ## 本機測試
 

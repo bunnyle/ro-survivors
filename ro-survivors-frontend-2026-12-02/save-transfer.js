@@ -335,4 +335,9 @@ export function installSaveTransfer({translate, dialog, describeCharacter, descr
       importButton.disabled = false;
     }
   };
+
+  // Fork addition: optional accounts with cloud saves (cloud-save.js).
+  import("./cloud-save.js").then(cloud => cloud.installCloudSave({
+    translate, dialog, refresh, rules, readProgress, makeSave, readSave, replaceProgress, prepareDownload, download,
+  })).catch(error => console.error("Cloud save", error));
 }

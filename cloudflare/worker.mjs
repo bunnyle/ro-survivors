@@ -1,0 +1,46 @@
+// Cloudflare Worker for RO Survivors: serves the game from static assets and
+// runs the upstream party (multiplayer) room server in a Durable Object at /party/.
+import "./node-shims.mjs";
+import { DurableObject } from "cloudflare:workers";
+import { createPartyServer } from "../server/party-server.mjs";
+
+const PREFIX = "/party";
+// Same-site requests are tagged with this origin before they reach the room
+// server, so the game works on workers.dev and on any custom domain without
+// listing them. Browsers never send this origin themselves.
+const SELF_ORIGIN = "https://self.invalid";
+
+export class PartyRooms extends DurableObject {
+  constructor(ctx, env) {
+    super(ctx, env);
+    const extra = String(env.ALLOWED_ORIGINS ?? "").split(",").map(origin => origin.trim()).filter(Boolean);
+    this.app = createPartyServer({
+      origins: [SELF_ORIGIN, ...extra],
+      allowLocal: false,
+      maxRooms: Number(env.MAX_ROOMS ?? 32),
+      log: message => console.log(message),
+    });
+  }
+  fetch(request) { return this.app.server.handle(request); }
+}
+
+export default {
+  async fetch(request, env) {
+    const url = new URL(request.url);
+    const partyOn = String(env.PARTY_ENABLED ?? "true") !== "false";
+    // The game reads its party server address from this file. Point it at this
+    // same site, so the upstream file never needs editing (Auto Sync stays clean).
+    if (url.pathname === "/standalone-party-config.json" && partyOn) {
+      return Response.json({ enabled: true, serverUrl: `${url.origin}${PREFIX}/` }, { headers: { "cache-control": "no-cache" } });
+    }
+    if (partyOn && (url.pathname === PREFIX || url.pathname.startsWith(`${PREFIX}/`))) {
+      const inner = new URL(request.url);
+      inner.pathname = url.pathname.slice(PREFIX.length) || "/";
+      const headers = new Headers(request.headers);
+      if (headers.get("origin") === url.origin) headers.set("origin", SELF_ORIGIN);
+      const stub = env.PARTY.get(env.PARTY.idFromName("party-v2"));
+      return stub.fetch(new Request(inner, { method: request.method, headers, body: request.body }));
+    }
+    return env.ASSETS.fetch(request);
+  },
+};

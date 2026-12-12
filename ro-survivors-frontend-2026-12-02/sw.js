@@ -28,8 +28,10 @@ async function precache() {
   const cache = await caches.open(SHELL);
   await Promise.all(PRECACHE.map(async ([u]) => {
     // cache: 'reload' para no meter en la caché nueva una copia vieja de la caché HTTP
-    const res = await fetch(new Request(u, { cache: 'reload' }));
+    let res = await fetch(new Request(u, { cache: 'reload' }));
     if (!res.ok) throw new Error(u + ': ' + res.status);
+    // Safari no acepta una página servida por el worker si vino de una redirección: se guarda sin ella
+    if (res.redirected) res = new Response(await res.blob(), { status: res.status, statusText: res.statusText, headers: res.headers });
     const body = res.clone().body;
     if (body) {
       const reader = body.getReader();
@@ -45,8 +47,23 @@ async function precache() {
   await report(true);
 }
 
+// una versión anterior pudo guardar la portada redirigida (Safari no abre la página): entonces la nueva entra sin esperar
+async function brokenIndex() {
+  try {
+    for (const k of await caches.keys()) {
+      if (!k.startsWith('ro-shell-')) continue;
+      const r = await (await caches.open(k)).match(INDEX, { ignoreVary: true });
+      if (r && r.redirected) return true;
+    }
+  } catch {}
+  return false;
+}
+
 self.addEventListener('install', (e) => {
-  e.waitUntil(precache());
+  e.waitUntil(brokenIndex().then(async (broken) => {
+    await precache();
+    if (broken) await self.skipWaiting();
+  }));
 });
 
 self.addEventListener('activate', (e) => {
@@ -158,7 +175,7 @@ self.addEventListener('fetch', (e) => {
 
   // solo la portada es el juego; otras páginas (legal.html) van a la red como cualquier web
   if (req.mode === 'navigate' && (url.pathname === SCOPE.pathname || url.pathname === SCOPE.pathname + 'index.html')) {
-    e.respondWith(caches.match(INDEX, { cacheName: SHELL, ignoreVary: true }).catch(() => undefined).then((r) => r || fetch(req)));
+    e.respondWith(caches.match(INDEX, { cacheName: SHELL, ignoreVary: true }).catch(() => undefined).then((r) => (r && !r.redirected ? r : fetch(req))));
     return;
   }
   if (url.pathname === SCOPE.pathname + 'assets/manifest.json') {
@@ -169,5 +186,5 @@ self.addEventListener('fetch', (e) => {
     e.respondWith(cacheFirst(req, ASSETS, ASSETS));
     return;
   }
-  e.respondWith(caches.match(req, { cacheName: SHELL, ignoreSearch: true, ignoreVary: true }).catch(() => undefined).then((r) => r || fetch(req)));
+  e.respondWith(caches.match(req, { cacheName: SHELL, ignoreSearch: true, ignoreVary: true }).catch(() => undefined).then((r) => (r && !r.redirected ? r : fetch(req))));
 });

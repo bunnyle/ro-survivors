@@ -62,6 +62,16 @@ export default {
         console.error("status", error);
       }
     }
+    // Cloudflare answers /index.html (and any /page.html) with a redirect to /
+    // (/page). The game's service worker caches index.html, and Safari refuses a
+    // page whose cached copy came from a redirect. Serve these files directly.
+    if (url.pathname.endsWith(".html")) {
+      const canonical = new URL(request.url);
+      canonical.pathname = url.pathname.endsWith("/index.html") ? url.pathname.slice(0, -"index.html".length) : url.pathname.slice(0, -".html".length);
+      const response = await env.ASSETS.fetch(new Request(canonical, request));
+      if (response.status === 200) return new Response(response.body, { status: 200, headers: response.headers });
+      if (response.status !== 404) return response;
+    }
     return env.ASSETS.fetch(request);
   },
 };

@@ -11,7 +11,7 @@
 //   findPlayer(nameKey)                      -> {id, name, passHash, salt, banned, banReason} | null
 //   touchPlayer(id, {country, login})
 //   createSession(tokenHash, playerId, ttlMs)
-//   getSession(tokenHash)                    -> {id, name, banned, banReason} | null
+//   getSession(tokenHash)                    -> {id, name, banned, banReason, gm} | null
 //   deleteSession(tokenHash)
 //   getSave(playerId)                        -> {rev, data (JSON text) | null, updated, updatedBy}
 //   putSave(playerId, {baseRev, data, summary, by, force}) -> {rev} | {conflict, rev, data, updatedBy}
@@ -21,6 +21,7 @@
 //   stats(), visitsReport(fromDay), listPlayers({q, limit, offset, sort}), getPlayer(id),
 //   getSaveVersion(id, rev), setBanned(id, banned, reason), setPassword(id, passHash, salt),
 //   renamePlayer(id, name, nameKey), deletePlayer(id), log(action, playerId, detail),
+//   setGm(id, gm), findPlayers(q, limit) -> [{id, name, characters: [name]}], findPlayerById(id) -> {id, name, banned, gm} | null,
 //   listLog(limit), exportAll()
 export function openStore(env) {
   const backend = String(env.STORE_BACKEND ?? "cloudflare");

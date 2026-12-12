@@ -46,6 +46,17 @@
 - **公告與設定**：遊戲頂部公告或維護訊息（經 `status.json` 顯示）、開關註冊、匯出全部資料。
 - **操作記錄**：GM 登入與每個操作。
 
+## 遊戲內 GM 帳號
+
+在 `/gm` 玩家頁按「設為遊戲內 GM」，該玩家帳號登入遊戲後，角色畫面會多一個 **GM** 按鈕（只有角色畫面有）：
+
+- **改等級**：自己或其他玩家角色的 Base Lv（1–99）與 Job Lv（上限 50，Glast Heim 轉職後 100），經驗值歸零。
+- **俾道具**：裝備、卡片、精煉材料（Phracon、Emveretarcon、Oridecon、Elunium 及強化版）、Kafra 點數。可給自己或用帳號名搜尋其他玩家。
+- **開晒地圖**（只影響 GM 自己）：所有地圖都可進入，不用打 MVP、Gearscore 或 Job Lv 條件。
+- **隱身**（只影響 GM 自己）：戰鬥時用遊戲本身的 Hiding 狀態，怪物不追不打；隱身期間自己也不會攻擊，要打怪就關掉。
+
+伺服器每次都重新檢查 GM 標記（`cloudflare/cloud/ingame-gm.mjs`），取消 GM 即時生效；每個改動寫入操作記錄（`ingame-level`、`ingame-give`、`ingame-switch`）。改動寫進雲端存檔（標記為 GM），遊戲在角色畫面同步時載入。可給的物品清單在 `cloudflare/cloud/gm-items.json`，遊戲加新物品時要重新產生（從 `build/soul_linker-*.js` 的裝備／卡片表與 `assets/manifest.json` 的名稱）。遊戲端兩個掛鉤在 `build/main-*.js`（搜尋 `roGm`），上游更新該檔時要重新加上。
+
 流量統計只存每日計數，不保存個別瀏覽紀錄；頻率限制會短暫記住 IP。Cloudflare 主控台的 Analytics 另外有請求數與頻寬。
 
 ## 搬去 NAS

@@ -170,6 +170,7 @@ async function signIn(kind, name, password) {
     session = { token: result.token, name: result.name, rev: 0, hash: "", at: 0 };
     store();
     await pull();
+    checkGm();
     // A choice between this browser and the cloud save, if needed, is already showing.
     if (!document.getElementById("npc-dialog")?.classList.contains("hidden")) return;
     info(title(), t("Cuenta conectada. Tu progreso se guardará en la nube.", "Signed in. Your progress now saves to the cloud.", "已登入，進度會自動儲存到雲端。", "Conectado. Seu progresso será salvo na nuvem.", "ログインしました。進行状況はクラウドに保存されます。"));
@@ -183,6 +184,7 @@ function signOut(tell = true) {
   session = null;
   pending = null;
   store();
+  checkGm();
   if (tell) info(title(), t("Has salido. El progreso sigue en este navegador.", "Signed out. Your progress stays in this browser.", "已登出，進度仍保留在這個瀏覽器。", "Você saiu. O progresso continua neste navegador.", "ログアウトしました。進行状況はこのブラウザーに残ります。"));
 }
 
@@ -234,6 +236,28 @@ function openPanel() {
   name.focus();
 }
 
+// In-game GM tools, only for accounts the server marks as GM (gm-tools.js).
+let gmTools = null;
+async function checkGm() {
+  let me = null;
+  if (session) {
+    try { me = await call("GET", "me"); } catch (error) { if (error.status === 401 || error.status === 403) signOut(false); return; }
+  }
+  if (me?.gm) {
+    gmTools ??= await import("./gm-tools.js").catch(() => null);
+    gmTools?.installGmTools({
+      call,
+      translate: (...words) => t(...words),
+      characters: () => (snapshot().save.data["ro-survivors.characters.v1"] ?? []).map(c => ({ id: c.id, name: c.name })),
+      beforeChange: () => upload(),
+      sync: () => pull(),
+      refresh: () => ctx.refresh(),
+    }, me.flags ?? {});
+  } else {
+    gmTools?.removeGmTools();
+  }
+}
+
 function visit() {
   try {
     if (sessionStorage.getItem("ro-survivors-cloud.visit")) return;
@@ -278,6 +302,7 @@ export function installCloudSave(context) {
   });
   window.addEventListener("pagehide", () => upload({ beacon: true }));
   pull();
+  checkGm();
 }
 
 visit();

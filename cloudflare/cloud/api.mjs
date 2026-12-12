@@ -1,6 +1,7 @@
 // Player accounts and cloud saves, at /cloud/api/*.
 import { openStore } from "./store.mjs";
 import { hashPassword, randomHex, sameText, sha256 } from "./crypto.mjs";
+import { gmFlags, handleInGameGm } from "./ingame-gm.mjs";
 import { MAX_SAVE_BYTES, checkSave, cleanName, cleanPassword, clientIp, country, fail, json, readJson, summarize, today } from "./common.mjs";
 
 const SESSION_MS = 90 * 864e5;
@@ -70,7 +71,10 @@ export async function handleCloudApi(request, env, path) {
     if (!player) return fail(401, "session");
     if (player.banned) return fail(403, "banned", { reason: player.banReason });
 
-    if (path === "me" && method === "GET") return json({ name: player.name });
+    if (path === "me" && method === "GET") {
+      return json(player.gm ? { name: player.name, gm: true, flags: await gmFlags(store, player.id) } : { name: player.name });
+    }
+    if (path.startsWith("gm/")) return await handleInGameGm(request, store, player, path);
     if (path === "logout" && method === "POST") { await store.deleteSession(tokenHash); return json({ ok: true }); }
 
     if (path === "save" && method === "GET") {

@@ -222,7 +222,7 @@ async function loadPlayers() {
   $("players").replaceChildren(h("tr", {}, ...["#", "玩家", "角色", "最近上線", "註冊", "地區", "存檔", ""].map(t => h("th", {}, t))),
     ...r.rows.map(p => h("tr", { class: "click", on: { click: () => openPlayer(p.id) } },
       h("td", {}, p.id), h("td", {}, p.name), h("td", {}, chars(p.summary)), h("td", {}, fmt(p.lastSeen)), h("td", {}, fmt(p.created)),
-      h("td", {}, p.country || "—"), h("td", {}, p.rev ? `rev ${p.rev} · ${kb(p.size)}` : "—"), h("td", {}, p.banned ? h("span", { class: "tag bad" }, "封鎖") : ""))));
+      h("td", {}, p.country || "—"), h("td", {}, p.rev ? `rev ${p.rev} · ${kb(p.size)}` : "—"), h("td", {}, p.banned ? h("span", { class: "tag bad" }, "封鎖") : "", p.gm ? h("span", { class: "tag" }, "GM") : ""))));
   if (!r.rows.length) $("players").append(h("tr", {}, h("td", { class: "muted", colspan: 8 }, "冇玩家")));
   $("page").textContent = `${r.total} 個玩家 · 第 ${Math.floor(offset / 50) + 1} 頁`;
   $("prev").disabled = offset === 0; $("next").disabled = offset + 50 >= r.total;
@@ -236,7 +236,7 @@ async function openPlayer(id) {
   const act = (label, fn, cls = "b ghost") => h("button", { class: cls, on: { click: async () => { try { await fn(); } catch (x) { if (x.message !== "cancel") toast(err(x)); } } } }, label);
   const cancel = () => { throw new Error("cancel"); };
   d.replaceChildren(
-    h("h2", {}, `${p.name} `, h("span", { class: "muted" }, `#${p.id}`), p.banned ? h("span", { class: "tag bad" }, ` 封鎖：${p.banReason || "冇原因"}`) : ""),
+    h("h2", {}, `${p.name} `, h("span", { class: "muted" }, `#${p.id}`), p.banned ? h("span", { class: "tag bad" }, ` 封鎖：${p.banReason || "冇原因"}`) : "", p.gm ? h("span", { class: "tag" }, " 遊戲內 GM") : ""),
     h("p", { class: "muted" }, `註冊 ${fmt(p.created)} · 最近上線 ${fmt(p.lastSeen)} · 登入 ${p.logins} 次 · 地區 ${p.country || "—"} · 登入中裝置 ${p.sessions}`),
     h("table", {}, h("tr", {}, ...["角色", "職業", "Base Lv", "Job Lv"].map(t => h("th", {}, t))),
       ...(p.summary ?? []).map(c => h("tr", {}, h("td", {}, c.name), h("td", {}, c.job), h("td", {}, c.level), h("td", {}, c.jobLevel)))),
@@ -246,6 +246,11 @@ async function openPlayer(id) {
         if (reason === null) cancel();
         await api(`player/${id}/ban`, { method: "POST", body: { banned: !p.banned, reason } }); toast("已更新"); openPlayer(id); loadPlayers();
       }, p.banned ? "b" : "b danger"),
+      act(p.gm ? "取消遊戲內 GM" : "設為遊戲內 GM", async () => {
+        const text = p.gm ? `取消 ${p.name} 嘅遊戲內 GM 權限？` : `${p.name} 登入遊戲後會見到 GM 工具：改等級、俾道具、開晒地圖、隱身，亦可以改其他玩家嘅雲端存檔。確定？`;
+        if (!confirm(text)) cancel();
+        await api(`player/${id}/gm`, { method: "POST", body: { gm: !p.gm } }); toast(p.gm ? "已取消 GM" : "已設為 GM，佢重新入遊戲就會見到"); openPlayer(id); loadPlayers();
+      }),
       act("重設密碼", async () => {
         const pw = prompt("新密碼（6–128 個字）"); if (!pw) cancel();
         await api(`player/${id}/password`, { method: "POST", body: { password: pw } }); toast("密碼已重設，玩家要重新登入");

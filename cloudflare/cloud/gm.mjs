@@ -161,6 +161,13 @@ export async function handleGm(request, env, path) {
         return json({ ok: true });
       }
 
+      if (action === "gm" && method === "POST") {
+        const body = await readJson(request, 1024);
+        await store.setGm(id, !!body.gm);
+        await store.log(body.gm ? "gm-on" : "gm-off", id);
+        return json({ ok: true });
+      }
+
       if (action === "password" && method === "POST") {
         const body = await readJson(request, 4096);
         const password = cleanPassword(body.password);

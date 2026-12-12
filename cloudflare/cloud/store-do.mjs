@@ -76,6 +76,9 @@ export class GameStore extends DurableObject {
     super(ctx, env);
     this.sql = ctx.storage.sql;
     for (const statement of SCHEMA.split(";").map(part => part.trim()).filter(Boolean)) this.sql.exec(statement);
+    // Added after launch: in-game GM rights per account (set only from /gm).
+    try { this.sql.exec("SELECT gm FROM players LIMIT 0"); }
+    catch { this.sql.exec("ALTER TABLE players ADD COLUMN gm INTEGER NOT NULL DEFAULT 0"); }
   }
 
   one(query, ...args) { return this.sql.exec(query, ...args).toArray()[0] ?? null; }
@@ -106,7 +109,7 @@ export class GameStore extends DurableObject {
   }
 
   getSession(tokenHash) {
-    return this.one(`SELECT p.id, p.name, p.banned, p.ban_reason AS banReason FROM sessions s JOIN players p ON p.id = s.player_id
+    return this.one(`SELECT p.id, p.name, p.banned, p.ban_reason AS banReason, p.gm FROM sessions s JOIN players p ON p.id = s.player_id
       WHERE s.token_hash = ? AND s.expires > ?`, tokenHash, now());
   }
 
@@ -187,7 +190,7 @@ export class GameStore extends DurableObject {
   listPlayers({ q = "", limit = 50, offset = 0, sort = "last_seen" } = {}) {
     const order = { last_seen: "p.last_seen DESC", created: "p.created DESC", name: "p.name_key ASC" }[sort] ?? "p.last_seen DESC";
     const like = `%${String(q).toLowerCase().replace(/[%_]/g, "")}%`;
-    const rows = this.all(`SELECT p.id, p.name, p.created, p.last_seen AS lastSeen, p.country, p.banned, p.logins,
+    const rows = this.all(`SELECT p.id, p.name, p.created, p.last_seen AS lastSeen, p.country, p.banned, p.logins, p.gm,
       s.rev, s.size, s.summary, s.updated AS saveUpdated FROM players p LEFT JOIN saves s ON s.player_id = p.id
       WHERE p.name_key LIKE ? ORDER BY ${order} LIMIT ? OFFSET ?`, like, Math.min(200, limit), offset);
     const total = this.one("SELECT COUNT(*) AS n FROM players WHERE name_key LIKE ?", like).n;
@@ -195,7 +198,7 @@ export class GameStore extends DurableObject {
   }
 
   getPlayer(id) {
-    const player = this.one(`SELECT p.id, p.name, p.created, p.last_seen AS lastSeen, p.country, p.banned, p.ban_reason AS banReason, p.logins,
+    const player = this.one(`SELECT p.id, p.name, p.created, p.last_seen AS lastSeen, p.country, p.banned, p.ban_reason AS banReason, p.logins, p.gm,
       s.rev, s.size, s.summary, s.updated AS saveUpdated, s.updated_by AS updatedBy FROM players p LEFT JOIN saves s ON s.player_id = p.id WHERE p.id = ?`, id);
     if (!player) return null;
     player.summary = JSON.parse(player.summary ?? "[]");
@@ -213,6 +216,23 @@ export class GameStore extends DurableObject {
     if (banned) this.sql.exec("DELETE FROM sessions WHERE player_id = ?", id);
   }
 
+  setGm(id, gm) {
+    this.sql.exec("UPDATE players SET gm = ? WHERE id = ?", gm ? 1 : 0, id);
+    if (!gm) this.sql.exec("DELETE FROM settings WHERE key = ?", `gm-flags:${id}`);
+  }
+
+  // Account and character names only, for the in-game GM panel's player picker.
+  findPlayers(q, limit = 10) {
+    const like = `%${String(q).toLowerCase().replace(/[%_]/g, "")}%`;
+    return this.all(`SELECT p.id, p.name, s.summary FROM players p LEFT JOIN saves s ON s.player_id = p.id
+      WHERE p.name_key LIKE ? ORDER BY p.last_seen DESC LIMIT ?`, like, Math.min(20, limit))
+      .map(row => ({ id: row.id, name: row.name, characters: JSON.parse(row.summary ?? "[]").map(c => c.name) }));
+  }
+
+  findPlayerById(id) {
+    return this.one("SELECT id, name, banned, gm FROM players WHERE id = ?", id);
+  }
+
   setPassword(id, passHash, salt) {
     this.sql.exec("UPDATE players SET pass_hash = ?, salt = ? WHERE id = ?", passHash, salt, id);
     this.sql.exec("DELETE FROM sessions WHERE player_id = ?", id);
@@ -226,6 +246,7 @@ export class GameStore extends DurableObject {
 
   deletePlayer(id) {
     for (const table of ["sessions", "saves", "save_versions"]) this.sql.exec(`DELETE FROM ${table} WHERE player_id = ?`, id);
+    this.sql.exec("DELETE FROM settings WHERE key = ?", `gm-flags:${id}`);
     this.sql.exec("DELETE FROM players WHERE id = ?", id);
   }
 

@@ -114,19 +114,53 @@ async function openPanel() {
   // Items.
   items ??= await api.call("GET", "gm/items").catch(() => null);
   const kind = select([["gear", L("Equipment", "裝備")], ["card", L("Card", "卡片")], ["material", L("Refine material", "精煉材料")], ["kafra", L("Kafra points", "Kafra 點數")]], "auto");
-  const listId = "ro-gm-items";
-  const datalist = el("datalist", { id: listId });
-  const item = input({ placeholder: L("Name or number", "名稱或編號") }, "55%");
-  item.setAttribute("list", listId);
+  // A list to browse, with each item's picture. Type to narrow it down by name
+  // or number; tap a row to pick it.
+  const slots = [["", L("All slots", "全部部位")], ["weapon", L("Weapon", "武器")], ["head_top", L("Head (top)", "頭上")], ["head_mid", L("Head (middle)", "頭中")], ["head_low", L("Head (lower)", "頭下")], ["armor", L("Armor", "盔甲")], ["shield", L("Shield", "盾")], ["garment", L("Garment", "斗篷")], ["shoes", L("Shoes", "鞋")], ["acc", L("Accessory", "飾品")]];
+  const slot = select(slots, "auto");
+  const item = input({ type: "search", placeholder: L("Search name or number", "搜尋名稱或編號") }, "100%");
+  const list = css(el("div", { className: "ro-gm-item-list" }), "max-height:240px;overflow:auto;border:1px solid #c8d3e6;border-radius:8px;margin:6px 0;-webkit-overflow-scrolling:touch");
+  const picked = css(el("div"), "font-size:13px;margin:4px 0");
   const count = input({ type: "number", min: 1, value: 1 }, "80px");
-  const fillItems = () => {
-    item.value = "";
-    item.disabled = kind.value === "kafra";
-    count.max = kind.value === "kafra" ? 1000000 : 99;
+  let chosen = null;
+  const entries = () => {
     const source = { gear: items?.gear, card: items?.cards, material: items?.materials }[kind.value] ?? {};
-    datalist.replaceChildren(...Object.entries(source).map(([id, value]) => el("option", { value: `${Array.isArray(value) ? value[2] : value} #${id}` })));
+    return Object.entries(source).map(([id, value]) => Array.isArray(value)
+      ? { id, name: value[2], slot: value[0], holes: value[1] }
+      : { id, name: value });
   };
-  kind.onchange = fillItems;
+  const picture = id => kind.value === "card" ? `assets/cards/${id}.png` : `assets/items/${id}.png`;
+  const showPicked = () => picked.replaceChildren(chosen
+    ? el("span", { textContent: `${L("Picked: ", "已揀：")}${chosen.name} #${chosen.id}` })
+    : el("span", { textContent: L("Nothing picked yet.", "未揀道具。") }));
+  const fillItems = () => {
+    const kafra = kind.value === "kafra";
+    item.disabled = kafra;
+    slot.style.display = kind.value === "gear" ? "" : "none";
+    list.style.display = picked.style.display = kafra ? "none" : "";
+    count.max = kafra ? 1000000 : 99;
+    const query = item.value.trim().toLowerCase().replace(/^#/, "");
+    const shown = kafra ? [] : entries().filter(entry =>
+      (kind.value !== "gear" || !slot.value || entry.slot === slot.value)
+      && (!query || entry.name.toLowerCase().includes(query) || entry.id.startsWith(query)));
+    if (chosen && !shown.some(entry => entry.id === chosen.id)) chosen = null;
+    const scrolled = list.scrollTop;
+    list.replaceChildren(...shown.map(entry => {
+      const node = css(el("button", { type: "button", className: "ro-gm-item" },
+        css(el("img", { src: picture(entry.id), alt: "", loading: "lazy" }), "width:28px;height:28px;object-fit:contain;flex:none"),
+        css(el("span", { textContent: entry.name + (entry.holes ? ` [${entry.holes}]` : "") }), "flex:1;text-align:left"),
+        css(el("span", { textContent: `#${entry.id}` }), "opacity:.6;font-size:12px")),
+        `display:flex;gap:8px;align-items:center;width:100%;padding:5px 8px;border:0;border-bottom:1px solid #eef2f8;font:inherit;color:inherit;cursor:pointer;background:${chosen?.id === entry.id ? "#dbe7ff" : "transparent"}`);
+      node.onclick = () => { chosen = entry; say(""); fillItems(); };
+      return node;
+    }));
+    list.scrollTop = scrolled;
+    if (!kafra && !shown.length) list.append(css(el("div", { textContent: L("No items match.", "搵唔到道具。") }), "padding:8px;opacity:.7"));
+    showPicked();
+  };
+  kind.onchange = () => { chosen = null; item.value = ""; slot.value = ""; fillItems(); };
+  slot.onchange = fillItems;
+  item.oninput = fillItems;
 
   // Switches for your own game.
   const toggle = (key, label) => {
@@ -154,10 +188,11 @@ async function openPanel() {
       if (await run({ action: "level", character: characterPick.value, level: level.value, jobLevel: jobLevel.value })) { level.value = ""; jobLevel.value = ""; }
     })),
     heading(L("Give items", "俾道具")),
-    row(kind, item, datalist),
+    row(kind, slot),
+    row(item), list, picked,
     row(L("Amount", "數量"), count, action(L("Give", "俾"), async () => {
-      const id = Number((/#?(\d+)\s*$/.exec(item.value.trim()) ?? [])[1]);
-      if (kind.value !== "kafra" && !id) { say(errorText(new Error("badItem")), true); return; }
+      const id = Number(chosen?.id);
+      if (kind.value !== "kafra" && !id) { say(L("Pick an item from the list first.", "請先喺列表揀道具。"), true); return; }
       await run({ action: "give", kind: kind.value, id, count: Number(count.value) || 1 });
     })),
     heading(L("My switches", "我自己嘅開關")),

@@ -28,6 +28,7 @@ tr.click { cursor:pointer; } tr.click:hover { background:#eef3fb; }
 .bar { height:10px; background:var(--accent); border-radius:3px; min-width:2px; }
 .two { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
 @media (max-width:800px) { .two { grid-template-columns:1fr; } }
+@media (max-width:600px) { #feedback tr, #feedback td, #flags tr, #flags td { display:block; } #feedback tr:first-child, #flags tr:first-child { display:none; } #feedback td, #flags td { border:0; padding:2px 0; } #feedback tr, #flags tr { padding:10px 0; border-bottom:1px solid var(--line); } }
 input, select, textarea { font:inherit; padding:7px 9px; border:1px solid var(--line); border-radius:7px; background:#fff; }
 textarea { width:100%; min-height:260px; font:12px/1.4 ui-monospace, Menlo, monospace; }
 button.b { font:inherit; padding:7px 12px; border-radius:7px; border:1px solid var(--accent); background:var(--accent); color:#fff; cursor:pointer; }
@@ -38,6 +39,7 @@ button.b:disabled { opacity:.5; cursor:default; }
 .muted { color:var(--muted); }
 .tag { display:inline-block; padding:1px 7px; border-radius:10px; font-size:12px; background:#e6ecf6; }
 .tag.bad { background:#fbe3e0; color:var(--bad); }
+nav .tag { color:#1d2b44; }
 #login { max-width:360px; margin:12vh auto; }
 #toast { position:fixed; bottom:18px; left:50%; transform:translateX(-50%); background:#24324a; color:#fff; padding:9px 16px; border-radius:8px; display:none; }
 .hidden { display:none !important; }
@@ -60,6 +62,8 @@ button.b:disabled { opacity:.5; cursor:default; }
   <nav>
     <button data-tab="overview" class="on">總覽</button>
     <button data-tab="players">玩家</button>
+    <button data-tab="flags">可疑存檔 <span id="n-flags" class="tag bad hidden"></span></button>
+    <button data-tab="feedback">意見回饋 <span id="n-feedback" class="tag hidden"></span></button>
     <button data-tab="settings">公告與設定</button>
     <button data-tab="log">操作記錄</button>
   </nav>
@@ -93,6 +97,25 @@ button.b:disabled { opacity:.5; cursor:default; }
       <div class="row"><button class="b ghost" id="prev">上一頁</button><span id="page" class="muted"></span><button class="b ghost" id="next">下一頁</button></div>
     </div>
     <div class="card hidden" id="detail"></div>
+  </section>
+
+  <section id="tab-flags" class="hidden">
+    <div class="card">
+      <h2>可疑存檔</h2>
+      <p class="muted">玩家上傳雲端存檔時，伺服器會檢查有冇超出遊戲上限（例如 Base 等級過 99），或者同上一次存檔比突然多咗好多 Kafra、裝備、卡片、等級。存檔照常儲存，只係喺度列出嚟俾你睇。GM 改嘅存檔唔會檢查。</p>
+      <div class="row"><label><input type="checkbox" id="flags-all"> 連已查看嘅都顯示</label></div>
+      <table id="flags"></table>
+    </div>
+  </section>
+
+  <section id="tab-feedback" class="hidden">
+    <div class="card">
+      <h2>意見回饋</h2>
+      <p class="muted">玩家喺角色畫面撳「意見回饋」送出嘅內容。訪客都可以送，冇帳號名。</p>
+      <div class="row"><label><input type="checkbox" id="fb-unread"> 只顯示未讀</label></div>
+      <table id="feedback"></table>
+      <div class="row"><button class="b ghost" id="fb-prev">上一頁</button><span id="fb-page" class="muted"></span><button class="b ghost" id="fb-next">下一頁</button></div>
+    </div>
   </section>
 
   <section id="tab-settings" class="hidden">
@@ -161,8 +184,8 @@ $("logout").onclick = async () => { await api("logout", { method: "POST" }).catc
 document.querySelectorAll("nav button").forEach(b => b.onclick = () => tab(b.dataset.tab));
 function tab(name) {
   document.querySelectorAll("nav button").forEach(b => b.classList.toggle("on", b.dataset.tab === name));
-  for (const t of ["overview", "players", "settings", "log"]) $("tab-" + t).classList.toggle("hidden", t !== name);
-  ({ overview: loadOverview, players: loadPlayers, settings: loadOverview, log: loadLog })[name]();
+  for (const t of ["overview", "players", "flags", "feedback", "settings", "log"]) $("tab-" + t).classList.toggle("hidden", t !== name);
+  ({ overview: loadOverview, players: loadPlayers, flags: loadFlags, feedback: loadFeedback, settings: loadOverview, log: loadLog })[name]();
 }
 
 function topTable(el, rows, label) {
@@ -182,9 +205,11 @@ async function loadOverview() {
     else if (v.kind === "new") news[v.day] = v.count;
     else if (by[v.kind]) by[v.kind][v.value] = (by[v.kind][v.value] ?? 0) + v.count;
   }
+  counts(s);
   $("stats").replaceChildren(...[
     ["註冊玩家", s.players], ["24 小時內上線", s.activeDay], ["7 日內上線", s.activeWeek], ["7 日新註冊", s.newWeek],
     ["今日訪問", views[o.today] ?? 0], ["30 日訪問", total], ["雲端存檔", s.saves + "（" + kb(s.saveBytes) + "）"], ["封鎖中", s.banned],
+    ["可疑存檔玩家", s.flagged ?? 0], ["未讀回饋", s.feedbackUnread ?? 0],
   ].map(([l, v]) => h("div", { class: "stat" }, h("b", {}, v), h("span", {}, l))));
   const days = [];
   for (let i = 29; i >= 0; i--) days.push(new Date(Date.now() - i * 864e5).toISOString().slice(0, 10));
@@ -222,7 +247,7 @@ async function loadPlayers() {
   $("players").replaceChildren(h("tr", {}, ...["#", "玩家", "角色", "最近上線", "註冊", "地區", "存檔", ""].map(t => h("th", {}, t))),
     ...r.rows.map(p => h("tr", { class: "click", on: { click: () => openPlayer(p.id) } },
       h("td", {}, p.id), h("td", {}, p.name), h("td", {}, chars(p.summary)), h("td", {}, fmt(p.lastSeen)), h("td", {}, fmt(p.created)),
-      h("td", {}, p.country || "—"), h("td", {}, p.rev ? `rev ${p.rev} · ${kb(p.size)}` : "—"), h("td", {}, p.banned ? h("span", { class: "tag bad" }, "封鎖") : "", p.gm ? h("span", { class: "tag" }, "GM") : "", p.recovery === "set" ? h("span", { class: "tag", title: "已設安全問題" }, "問題") : ""))));
+      h("td", {}, p.country || "—"), h("td", {}, p.rev ? `rev ${p.rev} · ${kb(p.size)}` : "—"), h("td", {}, p.banned ? h("span", { class: "tag bad" }, "封鎖") : "", p.gm ? h("span", { class: "tag" }, "GM") : "", p.recovery === "set" ? h("span", { class: "tag", title: "已設安全問題" }, "問題") : "", p.flags ? h("span", { class: "tag bad", title: "有未查看嘅可疑存檔" }, "可疑") : ""))));
   if (!r.rows.length) $("players").append(h("tr", {}, h("td", { class: "muted", colspan: 8 }, "冇玩家")));
   $("page").textContent = `${r.total} 個玩家 · 第 ${Math.floor(offset / 50) + 1} 頁`;
   $("prev").disabled = offset === 0; $("next").disabled = offset + 50 >= r.total;
@@ -264,6 +289,7 @@ async function openPlayer(id) {
         const name = prompt(`會永久刪除帳號同雲端存檔，冇得還原。輸入「${p.name}」確認`); if (name === null) cancel();
         await api(`player/${id}/delete`, { method: "POST", body: { confirm: name } }); toast("已刪除"); d.classList.add("hidden"); loadPlayers();
       }, "b danger")),
+    ...flagSection(p, id, act),
     h("h2", { style: "margin-top:16px" }, "雲端存檔"),
     p.rev ? h("p", { class: "muted" }, `rev ${p.rev} · ${kb(p.size)} · ${fmt(p.saveUpdated)} · 由 ${p.updatedBy === "gm" ? "GM" : "玩家"} 寫入`) : h("p", { class: "muted" }, "未有雲端存檔"),
     h("div", { class: "row" },
@@ -283,6 +309,71 @@ async function openPlayer(id) {
   );
   d.scrollIntoView({ behavior: "smooth" });
 }
+
+// ---- save checks ----
+const JUMP = { kafraJump: "Kafra 突然增加", gearJump: "裝備數量突然增加", cardsJump: "卡片數量突然增加", materialsJump: "精煉材料突然增加" };
+function reasonText(r) {
+  if (r.code === "characters") return `角色數 ${r.value}（上限 ${r.max}）`;
+  if (r.code === "baseLevel") return `${r.name}：Base 等級 ${r.value}（只可以 1–99）`;
+  if (r.code === "jobLevel") return `${r.name}：Job 等級 ${r.value}（只可以 1–100）`;
+  if (r.code === "kafraValue") return `Kafra 數值唔正常：${r.value}`;
+  if (r.code === "badCount") return `${r.kind === "cards" ? "卡片" : "材料"} #${r.id} 數量唔正常：${r.value}`;
+  if (r.code === "baseJump") return `${r.name}：一次同步 Base ${r.from} → ${r.to}`;
+  if (r.code === "jobJump") return `${r.name}：一次同步 Job ${r.from} → ${r.to}`;
+  if (JUMP[r.code]) return `${JUMP[r.code]}：${Number(r.from).toLocaleString()} → ${Number(r.to).toLocaleString()}`;
+  return r.code;
+}
+const reasonList = rs => h("div", {}, ...(rs ?? []).map(r => h("div", {}, "• " + reasonText(r))));
+const when = f => f.times > 1 ? `${fmt(f.first)} 起，共 ${f.times} 次（最近 ${fmt(f.last)}）` : fmt(f.last);
+
+function flagSection(p, id, act) {
+  const open = (p.flags ?? []).filter(f => !f.cleared);
+  if (!(p.flags ?? []).length) return [];
+  return [
+    h("h2", { style: "margin-top:16px" }, "可疑存檔 ", open.length ? h("span", { class: "tag bad" }, `${open.length} 個未查看`) : h("span", { class: "tag" }, "已全部查看")),
+    h("table", {}, h("tr", {}, ...["時間", "rev", "原因", ""].map(t => h("th", {}, t))),
+      ...p.flags.map(f => h("tr", {}, h("td", {}, when(f)), h("td", {}, f.rev), h("td", {}, reasonList(f.reasons)), h("td", { class: "muted" }, f.cleared ? "已查看" : "")))),
+    open.length ? h("div", { class: "row" }, act("標記為已查看", async () => { await api(`player/${id}/flags`, { method: "POST" }); toast("已標記"); openPlayer(id); refreshCounts(); }), h("span", { class: "muted" }, "想還原就用下面「舊版本」嘅還原。")) : "",
+  ];
+}
+
+async function loadFlags() {
+  const rows = await api("flags" + ($("flags-all").checked ? "?all=1" : ""));
+  $("flags").replaceChildren(h("tr", {}, ...["玩家", "時間", "rev", "原因", ""].map(t => h("th", {}, t))),
+    ...rows.map(f => h("tr", {},
+      h("td", {}, f.name ?? `#${f.playerId}`), h("td", {}, when(f)), h("td", {}, f.rev), h("td", {}, reasonList(f.reasons)),
+      h("td", {}, h("button", { class: "b ghost", on: { click: () => { tab("players"); openPlayer(f.playerId); } } }, "睇玩家"), f.cleared ? h("span", { class: "muted" }, " 已查看") : ""))));
+  if (!rows.length) $("flags").append(h("tr", {}, h("td", { class: "muted", colspan: 5 }, "冇可疑存檔")));
+}
+$("flags-all").onchange = () => loadFlags();
+
+// ---- feedback ----
+const KIND = { bug: "問題／Bug", idea: "建議", account: "帳號", other: "其他" };
+let fbOffset = 0;
+async function loadFeedback() {
+  const r = await api(`feedback?offset=${fbOffset}` + ($("fb-unread").checked ? "&unread=1" : ""));
+  $("feedback").replaceChildren(h("tr", {}, ...["時間", "類別", "玩家", "內容", "裝置", ""].map(t => h("th", {}, t))),
+    ...r.rows.map(f => h("tr", { style: f.read ? "" : "font-weight:600" },
+      h("td", {}, fmt(f.at)), h("td", {}, KIND[f.category] ?? f.category),
+      h("td", {}, f.playerId ? h("a", { href: "#", on: { click: e => { e.preventDefault(); tab("players"); openPlayer(f.playerId); } } }, f.name || `#${f.playerId}`) : h("span", { class: "muted" }, "訪客")),
+      h("td", { style: "white-space:pre-wrap;max-width:520px;word-break:break-word" }, f.text),
+      h("td", { class: "muted" }, [f.country, f.device, f.lang, f.version].filter(Boolean).join(" · ")),
+      h("td", {},
+        h("button", { class: "b ghost", on: { click: async () => { await api(`feedback/${f.id}/read`, { method: "POST", body: { read: !f.read } }); loadFeedback(); refreshCounts(); } } }, f.read ? "標為未讀" : "標為已讀"), " ",
+        h("button", { class: "b danger", on: { click: async () => { if (!confirm("刪除呢條回饋？")) return; await api(`feedback/${f.id}/delete`, { method: "POST" }); toast("已刪除"); loadFeedback(); refreshCounts(); } } }, "刪除")))));
+  if (!r.rows.length) $("feedback").append(h("tr", {}, h("td", { class: "muted", colspan: 6 }, "未有回饋")));
+  $("fb-page").textContent = `${r.total} 條 · 第 ${Math.floor(fbOffset / 50) + 1} 頁`;
+  $("fb-prev").disabled = fbOffset === 0; $("fb-next").disabled = fbOffset + 50 >= r.total;
+}
+$("fb-unread").onchange = () => { fbOffset = 0; loadFeedback(); };
+$("fb-prev").onclick = () => { fbOffset = Math.max(0, fbOffset - 50); loadFeedback(); };
+$("fb-next").onclick = () => { fbOffset += 50; loadFeedback(); };
+
+function counts(s) {
+  const set = (el, n) => { $(el).textContent = n; $(el).classList.toggle("hidden", !n); };
+  set("n-flags", s.flagged ?? 0); set("n-feedback", s.feedbackUnread ?? 0);
+}
+async function refreshCounts() { try { counts((await api("overview")).stats); } catch {} }
 
 async function loadLog() {
   const rows = await api("log");

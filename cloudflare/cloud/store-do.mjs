@@ -1,6 +1,7 @@
 // GameStore: the Cloudflare implementation of the cloud-save store.
 // One SQLite-backed Durable Object holds accounts, sessions, saves, visit
-// counts, the GM announcement and the GM audit log. Every public method here is
+// counts, the GM announcement, the GM audit log, save-check flags and
+// player feedback. Every public method here is
 // part of the store interface described in ./store.mjs; a NAS backend later only
 // has to answer the same calls with the same JSON shapes.
 import { DurableObject } from "cloudflare:workers";
@@ -69,7 +70,33 @@ CREATE TABLE IF NOT EXISTS gm_log (
   player_id INTEGER,
   detail TEXT NOT NULL DEFAULT ''
 );
+CREATE TABLE IF NOT EXISTS save_flags (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  player_id INTEGER NOT NULL,
+  first INTEGER NOT NULL,
+  last INTEGER NOT NULL,
+  rev INTEGER NOT NULL,
+  times INTEGER NOT NULL DEFAULT 1,
+  reasons TEXT NOT NULL,
+  cleared INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS save_flags_player ON save_flags(player_id, cleared);
+CREATE TABLE IF NOT EXISTS feedback (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  at INTEGER NOT NULL,
+  player_id INTEGER,
+  name TEXT NOT NULL DEFAULT '',
+  category TEXT NOT NULL DEFAULT 'other',
+  text TEXT NOT NULL,
+  country TEXT NOT NULL DEFAULT '',
+  lang TEXT NOT NULL DEFAULT '',
+  device TEXT NOT NULL DEFAULT '',
+  version TEXT NOT NULL DEFAULT '',
+  read INTEGER NOT NULL DEFAULT 0
+);
 `;
+const KEEP_FLAGS = 2000;
+const KEEP_FEEDBACK = 5000;
 
 export class GameStore extends DurableObject {
   constructor(ctx, env) {
@@ -161,6 +188,53 @@ export class GameStore extends DurableObject {
     return { rev: next };
   }
 
+  // ---- save checks (./save-check.mjs) ----
+  // The same reasons as the player's newest open flag only bump its count,
+  // so a value that stays too high does not add a row on every sync.
+  addFlag(playerId, rev, reasons) {
+    const text = JSON.stringify(reasons), t = now();
+    const last = this.one("SELECT id, reasons FROM save_flags WHERE player_id = ? AND cleared = 0 ORDER BY id DESC LIMIT 1", playerId);
+    if (last && last.reasons === text) {
+      this.sql.exec("UPDATE save_flags SET last = ?, rev = ?, times = times + 1 WHERE id = ?", t, rev, last.id);
+      return { id: last.id, repeat: true };
+    }
+    this.sql.exec("INSERT INTO save_flags (player_id, first, last, rev, reasons) VALUES (?, ?, ?, ?, ?)", playerId, t, t, rev, text);
+    this.sql.exec("DELETE FROM save_flags WHERE id <= (SELECT MAX(id) FROM save_flags) - ?", KEEP_FLAGS);
+    return { id: this.one("SELECT last_insert_rowid() AS id").id, repeat: false };
+  }
+
+  listFlags({ open = true, limit = 100, playerId = null } = {}) {
+    const rows = this.all(`SELECT f.id, f.player_id AS playerId, p.name, f.first, f.last, f.rev, f.times, f.reasons, f.cleared
+      FROM save_flags f LEFT JOIN players p ON p.id = f.player_id
+      WHERE (? = 0 OR f.cleared = 0) AND (? IS NULL OR f.player_id = ?) ORDER BY f.last DESC LIMIT ?`,
+      open ? 1 : 0, playerId, playerId, Math.min(500, limit));
+    return rows.map(row => ({ ...row, reasons: JSON.parse(row.reasons) }));
+  }
+
+  clearFlags(playerId) {
+    const n = this.one("SELECT COUNT(*) AS n FROM save_flags WHERE player_id = ? AND cleared = 0", playerId).n;
+    this.sql.exec("UPDATE save_flags SET cleared = 1 WHERE player_id = ? AND cleared = 0", playerId);
+    return n;
+  }
+
+  // ---- feedback ----
+  addFeedback({ playerId = null, name = "", category = "other", text, country = "", lang = "", device = "", version = "" }) {
+    this.sql.exec(`INSERT INTO feedback (at, player_id, name, category, text, country, lang, device, version) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      now(), playerId, name, category, text, country, lang, device, version);
+    this.sql.exec("DELETE FROM feedback WHERE id <= (SELECT MAX(id) FROM feedback) - ?", KEEP_FEEDBACK);
+    return { id: this.one("SELECT last_insert_rowid() AS id").id };
+  }
+
+  listFeedback({ unread = false, limit = 100, offset = 0 } = {}) {
+    const rows = this.all(`SELECT id, at, player_id AS playerId, name, category, text, country, lang, device, version, read FROM feedback
+      WHERE (? = 0 OR read = 0) ORDER BY id DESC LIMIT ? OFFSET ?`, unread ? 1 : 0, Math.min(200, limit), offset);
+    const total = this.one("SELECT COUNT(*) AS n FROM feedback WHERE (? = 0 OR read = 0)", unread ? 1 : 0).n;
+    return { total, rows };
+  }
+
+  setFeedbackRead(id, read) { this.sql.exec("UPDATE feedback SET read = ? WHERE id = ?", read ? 1 : 0, id); }
+  deleteFeedback(id) { this.sql.exec("DELETE FROM feedback WHERE id = ?", id); }
+
   // ---- traffic ----
   recordVisit(day, entries) {
     for (const [kind, value] of entries) {
@@ -212,6 +286,8 @@ export class GameStore extends DurableObject {
       newWeek: count("SELECT COUNT(*) AS n FROM players WHERE created > ?", t - 7 * day),
       saves: count("SELECT COUNT(*) AS n FROM saves"),
       saveBytes: this.one("SELECT COALESCE(SUM(size), 0) AS n FROM saves").n,
+      flagged: count("SELECT COUNT(DISTINCT player_id) AS n FROM save_flags WHERE cleared = 0"),
+      feedbackUnread: count("SELECT COUNT(*) AS n FROM feedback WHERE read = 0"),
     };
   }
 
@@ -223,7 +299,9 @@ export class GameStore extends DurableObject {
     const order = { last_seen: "p.last_seen DESC", created: "p.created DESC", name: "p.name_key ASC" }[sort] ?? "p.last_seen DESC";
     const like = `%${String(q).toLowerCase().replace(/[%_]/g, "")}%`;
     const rows = this.all(`SELECT p.id, p.name, p.created, p.last_seen AS lastSeen, p.country, p.banned, p.logins, p.gm, p.recovery,
-      s.rev, s.size, s.summary, s.updated AS saveUpdated FROM players p LEFT JOIN saves s ON s.player_id = p.id
+      s.rev, s.size, s.summary, s.updated AS saveUpdated,
+      (SELECT COUNT(*) FROM save_flags f WHERE f.player_id = p.id AND f.cleared = 0) AS flags
+      FROM players p LEFT JOIN saves s ON s.player_id = p.id
       WHERE p.name_key LIKE ? ORDER BY ${order} LIMIT ? OFFSET ?`, like, Math.min(200, limit), offset);
     const total = this.one("SELECT COUNT(*) AS n FROM players WHERE name_key LIKE ?", like).n;
     return { total, rows: rows.map(row => ({ ...row, summary: JSON.parse(row.summary ?? "[]") })) };
@@ -235,6 +313,7 @@ export class GameStore extends DurableObject {
     if (!player) return null;
     player.summary = JSON.parse(player.summary ?? "[]");
     player.versions = this.all("SELECT rev, updated, updated_by AS updatedBy, LENGTH(data) AS size FROM save_versions WHERE player_id = ? ORDER BY rev DESC", id);
+    player.flags = this.listFlags({ open: false, limit: 20, playerId: id });
     player.sessions = this.one("SELECT COUNT(*) AS n FROM sessions WHERE player_id = ? AND expires > ?", id, now()).n;
     return player;
   }
@@ -277,7 +356,7 @@ export class GameStore extends DurableObject {
   }
 
   deletePlayer(id) {
-    for (const table of ["sessions", "saves", "save_versions"]) this.sql.exec(`DELETE FROM ${table} WHERE player_id = ?`, id);
+    for (const table of ["sessions", "saves", "save_versions", "save_flags"]) this.sql.exec(`DELETE FROM ${table} WHERE player_id = ?`, id);
     this.sql.exec("DELETE FROM settings WHERE key = ?", `gm-flags:${id}`);
     this.sql.exec("DELETE FROM players WHERE id = ?", id);
   }
@@ -300,6 +379,8 @@ export class GameStore extends DurableObject {
       saves: this.all("SELECT player_id, rev, data, summary, updated, updated_by FROM saves"),
       settings: this.all("SELECT * FROM settings"),
       gmLog: this.all("SELECT * FROM gm_log"),
+      saveFlags: this.all("SELECT * FROM save_flags"),
+      feedback: this.all("SELECT * FROM feedback"),
     };
   }
 }

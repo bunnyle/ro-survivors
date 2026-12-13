@@ -110,6 +110,33 @@ export async function handleGm(request, env, path) {
 
     if (api === "log" && method === "GET") return json(await store.listLog(200));
 
+    // Saves the save checks found odd (save-check.mjs); cleared per player.
+    if (api === "flags" && method === "GET") {
+      const all = new URL(request.url).searchParams.get("all") === "1";
+      return json(await store.listFlags({ open: !all, limit: 200 }));
+    }
+
+    if (api === "feedback" && method === "GET") {
+      const url = new URL(request.url);
+      return json(await store.listFeedback({
+        unread: url.searchParams.get("unread") === "1",
+        offset: Math.max(0, Number(url.searchParams.get("offset")) || 0),
+        limit: 50,
+      }));
+    }
+    const fb = /^feedback\/(\d+)\/(read|delete)$/.exec(api);
+    if (fb && method === "POST") {
+      const id = Number(fb[1]);
+      if (fb[2] === "read") {
+        const body = await readJson(request, 1024);
+        await store.setFeedbackRead(id, body.read !== false);
+      } else {
+        await store.deleteFeedback(id);
+        await store.log("feedback-delete", null, `#${id}`);
+      }
+      return json({ ok: true });
+    }
+
     if (api === "export" && method === "GET") {
       await store.log("export");
       return json(await store.exportAll(), 200, { "content-disposition": `attachment; filename="ro-survivors-cloud-${today()}.json"` });
@@ -159,6 +186,12 @@ export async function handleGm(request, env, path) {
         await store.setBanned(id, !!body.banned, reason);
         await store.log(body.banned ? "ban" : "unban", id, reason);
         return json({ ok: true });
+      }
+
+      if (action === "flags" && method === "POST") {
+        const n = await store.clearFlags(id);
+        await store.log("flags-clear", id, `${n}`);
+        return json({ ok: true, cleared: n });
       }
 
       if (action === "gm" && method === "POST") {

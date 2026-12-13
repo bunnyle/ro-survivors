@@ -2,6 +2,7 @@
 import { openStore } from "./store.mjs";
 import { hashPassword, randomHex, sameText, sha256 } from "./crypto.mjs";
 import { gmFlags, handleInGameGm } from "./ingame-gm.mjs";
+import { checkSuspicious } from "./save-check.mjs";
 import { MAX_SAVE_BYTES, checkSave, cleanName, cleanPassword, clientIp, country, fail, json, readJson, summarize, today } from "./common.mjs";
 
 const SESSION_MS = 90 * 864e5;
@@ -9,6 +10,8 @@ const MINUTE = 60e3;
 const WEEK = 7 * 864e5;
 const TICKET_MS = 15 * MINUTE;
 const RECOVER_TRIES = 5;   // wrong answers per account per week
+const FEEDBACK_KINDS = new Set(["bug", "idea", "account", "other"]);
+const FEEDBACK_MAX = 2000;
 
 // The opening screen's five security questions: each answer is one of the
 // game's listed options. Only a salted PBKDF2 hash of all five is stored.
@@ -130,6 +133,29 @@ export async function handleCloudApi(request, env, path) {
       return json({ token: await startSession(store, player), name: player.name });
     }
 
+    // In-game feedback (feedback.js). Guests may send it too; a signed-in
+    // player's account name is kept with it. Read in /gm under 意見回饋.
+    if (path === "feedback" && method === "POST") {
+      if (!(await store.allow(`feedback:${ip}`, 5, 60 * MINUTE))) return fail(429, "slow");
+      if (!(await store.allow("feedback:all", 300, 60 * MINUTE))) return fail(429, "slow");
+      const body = await readJson(request, 16384);
+      const text = String(body.text ?? "").normalize("NFC").replace(/\r\n?/g, "\n").trim();
+      if (text.length < 5) return fail(400, "short");
+      if (text.length > FEEDBACK_MAX) return fail(400, "long");
+      const { player: who } = await session(request, store);
+      await store.addFeedback({
+        playerId: who?.id ?? null,
+        name: who?.name ?? "",
+        category: FEEDBACK_KINDS.has(body.category) ? body.category : "other",
+        text,
+        country: country(request),
+        lang: String(body.lang ?? "").slice(0, 12),
+        device: ["desktop", "mobile", "app"].includes(body.device) ? body.device : "other",
+        version: String(body.version ?? "").replace(/[^\w.\-]/g, "").slice(0, 40),
+      });
+      return json({ ok: true });
+    }
+
     const { tokenHash, player } = await session(request, store);
     if (!player) return fail(401, "session");
     if (player.banned) return fail(403, "banned", { reason: player.banReason });
@@ -153,10 +179,16 @@ export async function handleCloudApi(request, env, path) {
       if (problem) return fail(400, problem);
       const data = JSON.stringify(body.save);
       if (data.length > MAX_SAVE_BYTES) return fail(413, "tooBig");
+      const before = await store.getSave(player.id);
       const result = await store.putSave(player.id, { baseRev: Number(body.baseRev) || 0, data, summary: JSON.stringify(summarize(body.save)) });
       if (result.conflict) {
         return json({ error: "conflict", rev: result.rev, save: result.data ? JSON.parse(result.data) : null, by: result.updatedBy }, 409);
       }
+      // Never refuses the save: anything odd is only listed in /gm (save-check.mjs).
+      try {
+        const reasons = checkSuspicious(body.save, before.data ? JSON.parse(before.data) : null);
+        if (reasons.length) await store.addFlag(player.id, result.rev, reasons);
+      } catch (error) { console.error("save check", error); }
       return json({ rev: result.rev });
     }
     return fail(404, "notFound");

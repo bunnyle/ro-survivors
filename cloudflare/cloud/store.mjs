@@ -24,7 +24,11 @@
 //   getSaveVersion(id, rev), setBanned(id, banned, reason), setPassword(id, passHash, salt),
 //   renamePlayer(id, name, nameKey), deletePlayer(id), log(action, playerId, detail),
 //   setGm(id, gm), findPlayers(q, limit) -> [{id, name, characters: [name]}], findPlayerById(id) -> {id, name, banned, gm} | null,
-//   listLog(limit), exportAll()
+//   listLog(limit), exportAll(),
+//   addFlag(playerId, rev, reasons) -> {id, repeat}, listFlags({open, limit, playerId}), clearFlags(playerId) -> count
+//     (stats() also returns flagged and feedbackUnread; listPlayers rows have flags, getPlayer has flags: [...]),
+//   addFeedback({playerId, name, category, text, country, lang, device, version}) -> {id},
+//   listFeedback({unread, limit, offset}) -> {total, rows}, setFeedbackRead(id, read), deleteFeedback(id)
 export function openStore(env) {
   const backend = String(env.STORE_BACKEND ?? "cloudflare");
   if (backend !== "cloudflare") throw new Error(`Unknown STORE_BACKEND ${backend}`);

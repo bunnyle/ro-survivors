@@ -310,6 +310,7 @@ export function installCloudSave(context) {
   actions.appendChild(statusEl);
   window.addEventListener("ro-lang", render);
   render();
+  import("./feedback.js").then(f => f.installFeedback({ actions, call, translate: t, dialog: ctx.dialog, info })).catch(error => console.error("Feedback", error));
   markReady();
   const charselect = document.getElementById("charselect");
   if (charselect) new MutationObserver(resolvePending).observe(charselect, { attributes: true, attributeFilter: ["class"] });

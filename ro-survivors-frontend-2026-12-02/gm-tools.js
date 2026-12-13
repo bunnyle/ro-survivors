@@ -51,6 +51,7 @@ function errorText(error) {
   return {
     notGm: L("This account is no longer a GM.", "這個帳號已經唔係 GM。"),
     noSave: L("That player has no cloud save yet.", "呢個玩家未有雲端存檔。"),
+    noAccount: L("Create a character first, then give items.", "要先開一個角色，先可以俾道具。"),
     noCharacter: L("Character not found in the cloud save.", "雲端存檔入面搵唔到呢個角色。"),
     badLevel: L("Base level must be 1–99.", "Base Lv 要係 1–99。"),
     badJobLevel: L("Job level is above this character's cap (50, or 100 after the Glast Heim advancement).", "Job Lv 超出咗上限（50，Glast Heim 轉職後係 100）。"),

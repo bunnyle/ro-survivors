@@ -308,6 +308,12 @@ export function installSaveTransfer({translate, dialog, describeCharacter, descr
 
   updateLabels();
   window.addEventListener("ro-lang", updateLabels);
+  // Fork change: saves live only in this browser or in the account's cloud
+  // save, so players don't get Export / Import buttons. The code stays for
+  // cloud-save.js, which reuses this module's save format; the GM backend
+  // (/gm) keeps its own full export for moving the data to another server.
+  exportButton.hidden = importButton.hidden = true;
+  exportButton.style.display = importButton.style.display = "none";
   actions.classList.remove("hidden");
   exportButton.onclick = () => {
     try {

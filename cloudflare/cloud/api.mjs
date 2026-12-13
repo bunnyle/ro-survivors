@@ -6,6 +6,18 @@ import { MAX_SAVE_BYTES, checkSave, cleanName, cleanPassword, clientIp, country,
 
 const SESSION_MS = 90 * 864e5;
 const MINUTE = 60e3;
+const WEEK = 7 * 864e5;
+const TICKET_MS = 15 * MINUTE;
+const RECOVER_TRIES = 5;   // wrong answers per account per week
+
+// The opening screen's five security questions: each answer is one of the
+// game's listed options. Only a salted PBKDF2 hash of all five is stored.
+function cleanAnswers(raw) {
+  if (!Array.isArray(raw) || raw.length !== 5) return null;
+  const answers = raw.map(a => String(a ?? "").normalize("NFKC").trim().toLowerCase());
+  return answers.every(a => a && a.length <= 64) ? answers : null;
+}
+const hashAnswers = (answers, salt) => hashPassword(answers.join("\u001f"), salt);
 
 async function session(request, store) {
   const token = (request.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "");
@@ -54,7 +66,16 @@ export async function handleCloudApi(request, env, path) {
       if (path === "register") {
         if (String(env.REGISTRATION_OPEN ?? "true") === "false" || (await store.getSetting("registrationClosed"))) return fail(403, "regClosed");
         const hashed = await hashPassword(password);
-        const created = await store.createPlayer({ ...name, ...hashed, country: country(request) });
+        let recovery = {};
+        if (body.answers !== undefined) {
+          const answers = cleanAnswers(body.answers);
+          if (!answers) return fail(400, "badAnswers");
+          const h = await hashAnswers(answers);
+          recovery = { recovery: "set", recoveryHash: h.passHash, recoverySalt: h.salt };
+        } else if (body.declined) {
+          recovery = { recovery: "declined" };
+        }
+        const created = await store.createPlayer({ ...name, ...hashed, ...recovery, country: country(request) });
         if (created.error) return fail(409, created.error);
         const player = { id: created.id, name: name.name };
         return json({ token: await startSession(store, player), name: player.name });
@@ -64,6 +85,48 @@ export async function handleCloudApi(request, env, path) {
       if (!player || !sameText(check.passHash, player.passHash)) return fail(401, "wrong");
       if (player.banned) return fail(403, "banned", { reason: player.banReason });
       await store.touchPlayer(player.id, { country: country(request), login: true });
+      return json({ token: await startSession(store, player), name: player.name });
+    }
+
+    // Forgotten password, step 1: all five answers right gives a one-time ticket.
+    if (path === "recover/check" && method === "POST") {
+      if (!(await store.allow(`recover:${ip}`, 10, 60 * MINUTE))) return fail(429, "slow");
+      const body = await readJson(request, 4096);
+      const name = cleanName(body.name);
+      const answers = cleanAnswers(body.answers);
+      if (!name || !answers) return fail(400, "badAnswers");
+      const player = await store.findPlayer(name.nameKey);
+      // Same answer for unknown names and accounts without questions, and the same work.
+      const key = `recover-account:${player?.id ?? name.nameKey}`;
+      const check = await hashAnswers(answers, player?.recoverySalt || "x".repeat(32));
+      const right = player?.recovery === "set" && sameText(check.passHash, player.recoveryHash);
+      if (!right || player.banned) {
+        const allowed = await store.allow(key, RECOVER_TRIES, WEEK);
+        const left = allowed ? Math.max(0, RECOVER_TRIES - (await store.countLimit(key))) : 0;
+        return fail(401, "wrongAnswers", { left });
+      }
+      if (!(await store.underLimit(key, RECOVER_TRIES))) return fail(401, "wrongAnswers", { left: 0 });
+      const ticket = randomHex(32);
+      await store.createTicket(await sha256(ticket), player.id, TICKET_MS);
+      return json({ ticket });
+    }
+
+    // Step 2: a new password with that ticket; signs out every other device.
+    if (path === "recover" && method === "POST") {
+      if (!(await store.allow(`recover-set:${ip}`, 10, 60 * MINUTE))) return fail(429, "slow");
+      const body = await readJson(request, 4096);
+      const password = cleanPassword(body.password);
+      if (!password) return fail(400, "badPassword");
+      const ticket = String(body.ticket ?? "");
+      const id = /^[0-9a-f]{64}$/.test(ticket) ? await store.useTicket(await sha256(ticket)) : null;
+      if (!id) return fail(401, "ticket");
+      const player = await store.findPlayerById(id);
+      if (!player) return fail(401, "ticket");
+      if (player.banned) return fail(403, "banned");
+      const hashed = await hashPassword(password);
+      await store.setPassword(id, hashed.passHash, hashed.salt);
+      await store.log("password-recovered", id, "security questions");
+      await store.touchPlayer(id, { country: country(request), login: true });
       return json({ token: await startSession(store, player), name: player.name });
     }
 

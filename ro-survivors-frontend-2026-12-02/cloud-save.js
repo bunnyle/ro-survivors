@@ -12,6 +12,9 @@ let session = load();    // {token, name, rev, hash, at}
 let pending = null;      // server save waiting to be applied: {rev, save, by, conflict}
 let busy = false;
 let statusEl = null, buttonEl = null;
+let markReady;
+const ready = new Promise(resolve => { markReady = resolve; });
+const accountChanged = () => window.dispatchEvent(new Event("ro-account"));
 
 function load() {
   try { return JSON.parse(localStorage.getItem(SESSION_KEY)) ?? null; } catch { return null; }
@@ -47,7 +50,8 @@ function hash(text) {
 }
 const characterCount = save => (save?.data?.["ro-survivors.characters.v1"] ?? []).length;
 
-function message(code) {
+function message(code, body = {}) {
+  const left = Number(body?.left) || 0;
   const text = {
     wrong: t("Usuario o contraseña incorrectos.", "Wrong name or password.", "帳號或密碼錯誤。", "Usuário ou senha incorretos.", "名前かパスワードが違います。"),
     taken: t("Ese nombre ya existe.", "That name is taken.", "這個帳號名已被使用。", "Esse nome já existe.", "その名前は使われています。"),
@@ -57,6 +61,13 @@ function message(code) {
     regClosed: t("La creación de cuentas está cerrada.", "Sign-ups are closed for now.", "暫時停止註冊。", "Cadastros fechados.", "新規登録は停止中です。"),
     banned: t("Esta cuenta está bloqueada.", "This account is blocked.", "這個帳號已被封鎖。", "Esta conta está bloqueada.", "このアカウントは停止されています。"),
     tooBig: t("El guardado es demasiado grande.", "The save is too large.", "存檔太大。", "O save é grande demais.", "セーブが大きすぎます。"),
+    badAnswers: t("Contesta las 5 preguntas de seguridad.", "Answer all 5 security questions.", "請回答全部 5 條安全問題。", "Responda as 5 perguntas de segurança.", "5つの秘密の質問すべてに答えてください。"),
+    ticket: t("Ha pasado demasiado tiempo. Vuelve a contestar las preguntas.", "That took too long. Answer the questions again.", "時間太耐，請重新回答安全問題。", "Demorou demais. Responda as perguntas de novo.", "時間切れです。もう一度質問に答えてください。"),
+    wrongAnswers: left > 1
+      ? t(`Usuario o respuestas incorrectos. Te quedan ${left} intentos esta semana.`, `Wrong name or answers. ${left} tries left this week.`, `帳號或答案錯誤，本星期仲可以試 ${left} 次。`, `Usuário ou respostas incorretos. Restam ${left} tentativas nesta semana.`, `名前か答えが違います。今週はあと${left}回です。`)
+      : left === 1
+        ? t("Usuario o respuestas incorrectos. Te queda 1 intento esta semana.", "Wrong name or answers. 1 try left this week.", "帳號或答案錯誤，本星期仲可以試 1 次。", "Usuário ou respostas incorretos. Resta 1 tentativa nesta semana.", "名前か答えが違います。今週はあと1回です。")
+        : t("Usuario o respuestas incorrectos. No te quedan intentos esta semana.", "Wrong name or answers. No tries left this week.", "帳號或答案錯誤，本星期已經冇得再試。", "Usuário ou respostas incorretos. Sem tentativas nesta semana.", "名前か答えが違います。今週はもう試せません。"),
   }[code];
   return text ?? t("No se pudo conectar con el servidor.", "Could not reach the server.", "無法連線到伺服器。", "Não foi possível conectar.", "サーバーに接続できません。");
 }
@@ -132,6 +143,12 @@ async function pull() {
     const server = await call("GET", "save");
     if (!server.save) { await upload({ force: true }); return; }
     if (server.rev === session.rev) return;
+    // Same progress here and in the cloud (e.g. signing in again on this device).
+    const here = snapshot().text;
+    if (server.save.data && hash(JSON.stringify(server.save.data)) === hash(here)) {
+      session.rev = server.rev; session.hash = hash(here); session.at = Date.now(); pending = null; store();
+      return;
+    }
     const changedHere = hash(snapshot().text) !== session.hash;
     pending = { rev: server.rev, save: server.save, by: server.by, conflict: changedHere };
     render();
@@ -199,6 +216,8 @@ function openPanel() {
     document.getElementById("npc-text").appendChild(p);
     return;
   }
+  // Sign-in and sign-up live on the opening screen (with security questions).
+  if (globalThis.roShowAccount) { globalThis.roShowAccount("login"); return; }
   const form = document.createElement("div");
   form.className = "cloud-save-form";
   const field = (type, placeholder, auto) => {
@@ -291,6 +310,7 @@ export function installCloudSave(context) {
   actions.appendChild(statusEl);
   window.addEventListener("ro-lang", render);
   render();
+  markReady();
   const charselect = document.getElementById("charselect");
   if (charselect) new MutationObserver(resolvePending).observe(charselect, { attributes: true, attributeFilter: ["class"] });
   const npc = document.getElementById("npc-dialog");
@@ -306,3 +326,58 @@ export function installCloudSave(context) {
 }
 
 visit();
+
+// The opening screen's Enter / Create account / forgotten-password forms
+// (build/main-*.js, installLocalAccounts) call these. Errors are thrown as
+// text the form shows; success returns quietly and the form starts the game.
+async function startSession(kind, body) {
+  await ready;
+  let result;
+  try { result = await call("POST", kind, body); } catch (error) { throw new Error(message(error.message, error.body)); }
+  session = { token: result.token, name: result.name, rev: 0, hash: "", at: 0 };
+  store();
+  return result;
+}
+
+export async function accountLogin(name, password) {
+  await startSession("login", { name, password });
+  await pull();
+  checkGm();
+  accountChanged();
+}
+
+// uploadDevice: the "upload this device's characters" box. Without it the new
+// account starts empty, after a backup file of this browser's progress.
+export async function accountRegister(name, password, uploadDevice, answers) {
+  await startSession("register", { name, password, ...(answers ? { answers } : { declined: true }) });
+  if (uploadDevice) {
+    await upload({ force: true });
+  } else {
+    const empty = ctx.makeSave(new Map());
+    try {
+      const result = await call("PUT", "save", { baseRev: 0, save: empty });
+      apply(empty, result.rev, characterCount(snapshot().save) > 0);
+    } catch (error) { console.error("Cloud save", error); }
+  }
+  checkGm();
+  accountChanged();
+}
+
+export async function accountCheckRecovery(name, answers) {
+  await ready;
+  try { return (await call("POST", "recover/check", { name, answers })).ticket; }
+  catch (error) { throw new Error(message(error.message, error.body)); }
+}
+
+export async function accountRecover(ticket, password) {
+  await startSession("recover", { ticket, password });
+  await pull();
+  checkGm();
+  accountChanged();
+}
+
+export async function accountLogout() {
+  await ready;
+  if (session) signOut(false);
+  accountChanged();
+}

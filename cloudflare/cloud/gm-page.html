@@ -222,7 +222,7 @@ async function loadPlayers() {
   $("players").replaceChildren(h("tr", {}, ...["#", "玩家", "角色", "最近上線", "註冊", "地區", "存檔", ""].map(t => h("th", {}, t))),
     ...r.rows.map(p => h("tr", { class: "click", on: { click: () => openPlayer(p.id) } },
       h("td", {}, p.id), h("td", {}, p.name), h("td", {}, chars(p.summary)), h("td", {}, fmt(p.lastSeen)), h("td", {}, fmt(p.created)),
-      h("td", {}, p.country || "—"), h("td", {}, p.rev ? `rev ${p.rev} · ${kb(p.size)}` : "—"), h("td", {}, p.banned ? h("span", { class: "tag bad" }, "封鎖") : "", p.gm ? h("span", { class: "tag" }, "GM") : ""))));
+      h("td", {}, p.country || "—"), h("td", {}, p.rev ? `rev ${p.rev} · ${kb(p.size)}` : "—"), h("td", {}, p.banned ? h("span", { class: "tag bad" }, "封鎖") : "", p.gm ? h("span", { class: "tag" }, "GM") : "", p.recovery === "set" ? h("span", { class: "tag", title: "已設安全問題" }, "問題") : ""))));
   if (!r.rows.length) $("players").append(h("tr", {}, h("td", { class: "muted", colspan: 8 }, "冇玩家")));
   $("page").textContent = `${r.total} 個玩家 · 第 ${Math.floor(offset / 50) + 1} 頁`;
   $("prev").disabled = offset === 0; $("next").disabled = offset + 50 >= r.total;
@@ -238,6 +238,7 @@ async function openPlayer(id) {
   d.replaceChildren(
     h("h2", {}, `${p.name} `, h("span", { class: "muted" }, `#${p.id}`), p.banned ? h("span", { class: "tag bad" }, ` 封鎖：${p.banReason || "冇原因"}`) : "", p.gm ? h("span", { class: "tag" }, " 遊戲內 GM") : ""),
     h("p", { class: "muted" }, `註冊 ${fmt(p.created)} · 最近上線 ${fmt(p.lastSeen)} · 登入 ${p.logins} 次 · 地區 ${p.country || "—"} · 登入中裝置 ${p.sessions}`),
+    h("p", { class: "muted" }, "安全問題：", p.recovery === "set" ? h("span", { class: "tag" }, "已設定，可以自己找回密碼") : p.recovery === "declined" ? h("span", { class: "tag bad" }, "註冊時揀咗唔設定") : h("span", { class: "tag bad" }, "冇設定")),
     h("table", {}, h("tr", {}, ...["角色", "職業", "Base Lv", "Job Lv"].map(t => h("th", {}, t))),
       ...(p.summary ?? []).map(c => h("tr", {}, h("td", {}, c.name), h("td", {}, c.job), h("td", {}, c.level), h("td", {}, c.jobLevel)))),
     h("div", { class: "row" },

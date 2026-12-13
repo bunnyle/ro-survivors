@@ -7,8 +7,9 @@
 // here when env.STORE_BACKEND === "nas", and copy the data across with
 // GET /gm/api/export. Nothing else in the Worker or the game has to change.
 //
-//   createPlayer({name, nameKey, passHash, salt, country}) -> {id} | {error: "taken"}
-//   findPlayer(nameKey)                      -> {id, name, passHash, salt, banned, banReason} | null
+//   createPlayer({name, nameKey, passHash, salt, country, recovery, recoveryHash, recoverySalt}) -> {id} | {error: "taken"}
+//   findPlayer(nameKey)                      -> {id, name, passHash, salt, banned, banReason, recovery, recoveryHash, recoverySalt} | null
+//   createTicket(ticketHash, playerId, ttlMs), useTicket(ticketHash) -> playerId | null (one use)
 //   touchPlayer(id, {country, login})
 //   createSession(tokenHash, playerId, ttlMs)
 //   getSession(tokenHash)                    -> {id, name, banned, banReason, gm} | null
@@ -17,8 +18,9 @@
 //   putSave(playerId, {baseRev, data, summary, by, force}) -> {rev} | {conflict, rev, data, updatedBy}
 //   recordVisit(day, [[kind, value], ...])
 //   allow(key, limit, windowMs)              -> boolean (rate limit)
+//   countLimit(key) -> number, underLimit(key, limit) -> boolean
 //   getSetting(key) / setSetting(key, value)
-//   stats(), visitsReport(fromDay), listPlayers({q, limit, offset, sort}), getPlayer(id),
+//   stats(), visitsReport(fromDay), listPlayers({q, limit, offset, sort}), getPlayer(id) (both include recovery: ''|'set'|'declined'),
 //   getSaveVersion(id, rev), setBanned(id, banned, reason), setPassword(id, passHash, salt),
 //   renamePlayer(id, name, nameKey), deletePlayer(id), log(action, playerId, detail),
 //   setGm(id, gm), findPlayers(q, limit) -> [{id, name, characters: [name]}], findPlayerById(id) -> {id, name, banned, gm} | null,

@@ -79,22 +79,47 @@ export class GameStore extends DurableObject {
     // Added after launch: in-game GM rights per account (set only from /gm).
     try { this.sql.exec("SELECT gm FROM players LIMIT 0"); }
     catch { this.sql.exec("ALTER TABLE players ADD COLUMN gm INTEGER NOT NULL DEFAULT 0"); }
+    // Added later: hashed security-question answers for password recovery.
+    // recovery is '' (account made before this, or from the in-game panel), 'set' or 'declined'.
+    try { this.sql.exec("SELECT recovery FROM players LIMIT 0"); }
+    catch {
+      this.sql.exec("ALTER TABLE players ADD COLUMN recovery TEXT NOT NULL DEFAULT ''");
+      this.sql.exec("ALTER TABLE players ADD COLUMN recovery_hash TEXT NOT NULL DEFAULT ''");
+      this.sql.exec("ALTER TABLE players ADD COLUMN recovery_salt TEXT NOT NULL DEFAULT ''");
+    }
   }
 
   one(query, ...args) { return this.sql.exec(query, ...args).toArray()[0] ?? null; }
   all(query, ...args) { return this.sql.exec(query, ...args).toArray(); }
 
   // ---- accounts ----
-  createPlayer({ name, nameKey, passHash, salt, country = "" }) {
+  createPlayer({ name, nameKey, passHash, salt, country = "", recovery = "", recoveryHash = "", recoverySalt = "" }) {
     if (this.one("SELECT id FROM players WHERE name_key = ?", nameKey)) return { error: "taken" };
     const t = now();
-    this.sql.exec("INSERT INTO players (name, name_key, pass_hash, salt, created, last_seen, country, logins) VALUES (?, ?, ?, ?, ?, ?, ?, 1)",
-      name, nameKey, passHash, salt, t, t, country);
+    this.sql.exec(`INSERT INTO players (name, name_key, pass_hash, salt, created, last_seen, country, logins, recovery, recovery_hash, recovery_salt)
+      VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?)`, name, nameKey, passHash, salt, t, t, country, recovery, recoveryHash, recoverySalt);
     return { id: this.one("SELECT last_insert_rowid() AS id").id };
   }
 
   findPlayer(nameKey) {
-    return this.one("SELECT id, name, pass_hash AS passHash, salt, banned, ban_reason AS banReason FROM players WHERE name_key = ?", nameKey);
+    return this.one(`SELECT id, name, pass_hash AS passHash, salt, banned, ban_reason AS banReason,
+      recovery, recovery_hash AS recoveryHash, recovery_salt AS recoverySalt FROM players WHERE name_key = ?`, nameKey);
+  }
+
+  // One-time password-reset tickets after correct security answers (hashed, short-lived).
+  createTicket(ticketHash, playerId, ttlMs) {
+    const t = now();
+    this.sql.exec("DELETE FROM settings WHERE key LIKE 'ticket:%' AND json_extract(value, '$.expires') < ?", t);
+    this.sql.exec("INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)", `ticket:${ticketHash}`, JSON.stringify({ playerId, expires: t + ttlMs }));
+  }
+
+  // Returns the player id once, then the ticket is gone.
+  useTicket(ticketHash) {
+    const row = this.one("SELECT value FROM settings WHERE key = ?", `ticket:${ticketHash}`);
+    if (!row) return null;
+    this.sql.exec("DELETE FROM settings WHERE key = ?", `ticket:${ticketHash}`);
+    const ticket = JSON.parse(row.value);
+    return ticket.expires > now() ? ticket.playerId : null;
   }
 
   touchPlayer(id, { country = "", login = false } = {}) {
@@ -158,6 +183,13 @@ export class GameStore extends DurableObject {
     return true;
   }
 
+  // Uses so far in the current window of a counter (0 once it has reset).
+  countLimit(key) {
+    const row = this.one("SELECT count, reset FROM limits WHERE key = ?", key);
+    return row && row.reset > now() ? row.count : 0;
+  }
+  underLimit(key, limit) { return this.countLimit(key) < limit; }
+
   // ---- settings ----
   getSetting(key) {
     const row = this.one("SELECT value FROM settings WHERE key = ?", key);
@@ -190,7 +222,7 @@ export class GameStore extends DurableObject {
   listPlayers({ q = "", limit = 50, offset = 0, sort = "last_seen" } = {}) {
     const order = { last_seen: "p.last_seen DESC", created: "p.created DESC", name: "p.name_key ASC" }[sort] ?? "p.last_seen DESC";
     const like = `%${String(q).toLowerCase().replace(/[%_]/g, "")}%`;
-    const rows = this.all(`SELECT p.id, p.name, p.created, p.last_seen AS lastSeen, p.country, p.banned, p.logins, p.gm,
+    const rows = this.all(`SELECT p.id, p.name, p.created, p.last_seen AS lastSeen, p.country, p.banned, p.logins, p.gm, p.recovery,
       s.rev, s.size, s.summary, s.updated AS saveUpdated FROM players p LEFT JOIN saves s ON s.player_id = p.id
       WHERE p.name_key LIKE ? ORDER BY ${order} LIMIT ? OFFSET ?`, like, Math.min(200, limit), offset);
     const total = this.one("SELECT COUNT(*) AS n FROM players WHERE name_key LIKE ?", like).n;
@@ -198,7 +230,7 @@ export class GameStore extends DurableObject {
   }
 
   getPlayer(id) {
-    const player = this.one(`SELECT p.id, p.name, p.created, p.last_seen AS lastSeen, p.country, p.banned, p.ban_reason AS banReason, p.logins, p.gm,
+    const player = this.one(`SELECT p.id, p.name, p.created, p.last_seen AS lastSeen, p.country, p.banned, p.ban_reason AS banReason, p.logins, p.gm, p.recovery,
       s.rev, s.size, s.summary, s.updated AS saveUpdated, s.updated_by AS updatedBy FROM players p LEFT JOIN saves s ON s.player_id = p.id WHERE p.id = ?`, id);
     if (!player) return null;
     player.summary = JSON.parse(player.summary ?? "[]");
@@ -264,7 +296,7 @@ export class GameStore extends DurableObject {
   exportAll() {
     return {
       format: "ro-survivors-cloud-store", version: 1, exportedAt: new Date().toISOString(),
-      players: this.all("SELECT * FROM players"),
+      players: this.all("SELECT * FROM players"),  // password and answer hashes only, never plain text
       saves: this.all("SELECT player_id, rev, data, summary, updated, updated_by FROM saves"),
       settings: this.all("SELECT * FROM settings"),
       gmLog: this.all("SELECT * FROM gm_log"),

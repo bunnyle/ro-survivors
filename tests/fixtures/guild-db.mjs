@@ -1,0 +1,94 @@
+// Run the real migrations and both players' RPCs on a disposable Unix socket.
+// The browser fixture only replaces the Supabase transport and email login.
+import {promisify} from "node:util";
+import {execFile,execFileSync} from "node:child_process";
+import {mkdtempSync,rmSync} from "node:fs";
+import {randomUUID} from "node:crypto";
+import assert from "node:assert/strict";
+
+export function guildDatabase(accounts,channels) {
+  const folder = mkdtempSync("/tmp/ro-guild-test-");
+  const run = (name,args,input) => execFileSync(name,args,{encoding:"utf8",input});
+  const options = ["-XqAt","-v","ON_ERROR_STOP=1","-h",folder,"-U","postgres","-d","postgres"];
+  const pg = (input,...args) => run("psql",[...options,...args],input).trim();
+  const ctl = (...args)=>run("pg_ctl",["-D",folder+"/pg",...args]);
+  let started=false;
+  const close=()=>{
+    if (started) ctl("-m","fast","stop");
+    rmSync(folder,{recursive:true,force:true});
+  };
+  const sessions=new Map();
+  function setHandle(account,handle) {
+    pg("insert into public.ro_player_profiles(owner_id,handle) values(:'id',:'handle');",
+      "-v","id="+account.id,"-v","handle="+handle);
+  }
+  try {
+    run("initdb",["-D",folder+"/pg","-U","postgres","-E","UTF8","--no-locale","--auth-local=trust","--auth-host=reject"]);
+    ctl("-o","-k "+folder+" -h ''","-l",folder+"/pg.log","start");
+    started=true;
+    pg("", "-f","tests/fixtures/guild-auth.sql");
+    for(const name of ["cloud-save","player-profiles","friends","cloud-save-protection","cloud-handoff","game-security","town-friends","guilds","guild-war"]) {
+      pg("","-f","server/"+name+".sql");
+    }
+    pg("","-f","tests/guilds.sql");
+    for(const a of accounts) {
+      sessions.set(a,{sub:a.id,session_id:randomUUID()});
+      pg("insert into auth.users(id) values (:'id');","-v","id="+a.id);
+      if (a.handle) setHandle(a,a.handle);
+    }
+  } catch(error) { close(); throw error; }
+  const calls = {
+    ro_cloud_claim:"ro_cloud_claim((j->>'p_device')::uuid)",
+    ro_town_friend:"ro_town_friend((j->>'p_peer')::uuid,(j->>'p_contact')::uuid,false)",
+    ro_town_contact:"ro_town_contact((j->>'p_peer')::uuid, coalesce((j->>'p_leave')::boolean,false))",
+    ro_guild_action:"ro_guild_action(j->>'p_action',j->'p_data')",
+    ro_guild_war_pass:"ro_guild_war_pass()",
+    ro_guild_snapshot:"ro_guild_snapshot()",
+  };
+  function rpc(name,account,args) {
+    assert.ok(Object.hasOwn(calls,name));
+    const json = pg("set role authenticated;set request.jwt.claims=:'claims';select coalesce(to_jsonb("+calls[name]+"),'null') from (select :'args'::jsonb j) x;",
+      "-v","claims="+JSON.stringify(sessions.get(account)),"-v","args="+JSON.stringify(args??{}));
+    if(name==="ro_guild_action") {
+      const rows=pg("delete from realtime.messages where event='guild' returning to_jsonb(messages);");
+      for(const line of rows.split("\n").filter(Boolean)){
+        const notice = JSON.parse(line);
+        assert.equal(notice.private,true);
+        assert.deepEqual(Object.keys(notice.payload),["kind"]);
+        channels.get(notice.topic.slice("ro-play:".length))?.("broadcast",{type:"broadcast",event:"guild",payload:notice.payload});
+      }
+    }
+    return JSON.parse(json);
+  }
+  async function raceLastSeat() {
+    // Use two independent backends. Keep the transaction that wins open long
+    // enough for the other acceptance to contend for the same guild row.
+    const guild = randomUUID();
+    const players = Array.from({length:13},()=>randomUUID());
+    pg("insert into ro_guard.guilds(id,name,emblem) values(:'id','Race',0);" +
+      "insert into ro_guard.guild_roles values(:'id',0,'Master',true,true,true),(:'id',3,'Member',false,false,false);",
+      "-v","id="+guild);
+    const jobs=[];
+    for (const [i,id] of players.entries()) {
+      pg("insert into auth.users(id) values(:'id'); insert into public.ro_player_profiles(owner_id,handle) values(:'id',:'handle');",
+        "-v","id="+id,"-v","handle=racer_"+i);
+      if (i<11) {
+        pg("insert into ro_guard.guild_members(owner_id,guild_id,rank) values(:'id',:'guild',:rank);",
+          "-v","id="+id,"-v","guild="+guild,"-v","rank="+(i===0?0:3));
+      } else {
+        const request=pg("insert into ro_guard.guild_requests(guild_id,candidate,sponsor) select guild_id,:'id',member_id from ro_guard.guild_members where guild_id=:'guild' and rank=0 returning id;",
+          "-v","id="+id,"-v","guild="+guild);
+        const claims=JSON.stringify({sub:id,session_id:randomUUID()});
+        jobs.push("begin;set local role authenticated;set local request.jwt.claims='"+claims+"';"+
+          "do $$begin perform ro_cloud_claim(gen_random_uuid()); end$$;"+
+          "select ro_guild_action('accept',jsonb_build_object('request','"+request+"'));select pg_sleep(0.2);commit;");
+      }
+    }
+    const responses = await Promise.all(jobs.map(query=>promisify(execFile)("psql",[...options,"-c",query])));
+    assert.deepEqual(responses.map(r=>r.stdout.trim()).sort(),["full","ok"]);
+    assert.equal(pg("select count(*) from ro_guard.guild_members where guild_id=:'id';","-v","id="+guild),"12");
+    console.log("SQL authorization, history retention and concurrent last-seat checks passed.");
+  }
+  const redeem=token=>JSON.parse(pg("set role anon;select coalesce(ro_redeem_guild_war_pass(:'token'),'null'::jsonb);","-v","token="+token));
+  return {rpc,close,raceLastSeat,setHandle,redeem};
+}

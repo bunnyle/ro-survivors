@@ -1,3 +1,5 @@
+import { addGearDrops } from "./extensions/gear.js";
+
 // Native Labyrinth Forest (prt_maze03) residents, as listed in the client's
 // navigation data. Each takes over the combat budget of the role it replaces
 // in the stage's earlier waves, so the difficulty curve is unchanged.
@@ -29,11 +31,7 @@ export const LABYRINTH_GEAR_SOURCES = Object.freeze({
 });
 
 export function registerLabyrinthGearDrops(table) {
-  for (const [id, source] of Object.entries(LABYRINTH_GEAR_SOURCES)) {
-    if (Object.hasOwn(table, id)) continue;
-    if (!Array.isArray(table[source])) throw new TypeError(`Missing Labyrinth gear source: ${source}`);
-    table[id] = table[source].map(entry => ({ ...entry }));
-  }
+  addGearDrops(table, LABYRINTH_GEAR_SOURCES);
 }
 
 // Only monsters that live in the original prt_maze03.

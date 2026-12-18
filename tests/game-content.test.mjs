@@ -4,6 +4,7 @@ import {mkdirSync,mkdtempSync,readdirSync,readFileSync,readlinkSync,symlinkSync,
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {execFileSync} from "node:child_process";
+import {createHash} from "node:crypto";
 import {stagePages} from "../scripts/stage-pages.mjs";
 import {GAME_DIRECTORY,gameFingerprint,localGameTree,lastSuccessfulDeployment,contentPlan} from "../scripts/game-content.mjs";
 
@@ -154,7 +155,8 @@ test("the staged site holds exactly the files the content fingerprint covers",()
     const worker=readFileSync(join(staged,"sw.js"),"utf8");
     assert.match(worker,/const SHELL = 'ro-shell-[0-9a-f]{12}';/);
     assert.match(worker,/const ASSETS = 'ro-assets-[0-9a-f]{12}';/);
-    assert.deepEqual(JSON.parse(Buffer.from(worker.match(/atob\('([^']+)'\)/)[1],"base64")),[["index.html",10]]);
+    const digest=createHash("sha256").update("index.html").digest("hex");
+    assert.deepEqual(JSON.parse(Buffer.from(worker.match(/atob\('([^']+)'\)/)[1],"base64")),[["index.html",10,digest]]);
     assert.equal(readFileSync(join(game,"sw.js"),"utf8"),template);
     assert.throws(()=>stagePages("",{root:directory}),/Missing Pages staging folder/);
     assert.throws(()=>stagePages(join(directory,"x"),{root:join(directory,"none")}));

@@ -74,7 +74,9 @@ export async function runPartyPublicChatChecks({people,observer,legacy,stopRelay
     }
     const mobile=people[2];await mobile.page.setViewportSize({width:844,height:390});await mobile.page.waitForTimeout(200);
     const box=await mobile.page.locator('#lobby-chat').boundingBox();assert.ok(box.x>=0&&box.y>=0&&box.x+box.width<=844&&box.y+box.height<=390);
-    const toggle=await mobile.page.locator('#chat-toggle').boundingBox(),skills=await mobile.page.locator('#skillbar').boundingBox();assert.ok(toggle.x+toggle.width<=Math.min(box.x,skills.x)&&toggle.y+toggle.height>skills.y,'collapse toggle sits in the bottom-left corner, clear of the chat and the skill bar');
+    const toggle=await mobile.page.locator('#chat-toggle').boundingBox(),skills=await mobile.page.locator('#skillbar').boundingBox();
+    assert.ok(toggle.x>=box.x && toggle.x+toggle.width<=box.x+box.width && Math.abs(toggle.y-box.y)<2 &&
+      box.x+box.width<=skills.x,'landscape collapse button stays in the chat header, clear of the skill bar');
     await mobile.page.screenshot({path:fileURLToPath(new URL('public-chat-landscape.png',results)),animations:'disabled'});await mobile.page.setViewportSize({width:390,height:844});
   }
   for(const person of people){await person.page.locator('#chat-tabs .party').click();await person.page.locator('#chat-input').blur();}

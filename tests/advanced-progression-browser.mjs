@@ -58,7 +58,7 @@ try {
           if(K5({...ordinary,advancedJob:"invalid"}).maxHp!==before.maxHp)throw Error("Invalid advancement got bonus");
           const experience = new Iw(oldSave);
           let gain = 0;
-          for(let level=70;level<100;level++)gain+=xh(level);
+          for(let level=70;level<100;level++)gain+=xh(level,oldSave);
           experience.addJob(gain);
           if(experience.jobMax!==100||experience.jobLevel!==100)throw Error("Could not grow beyond 70");
           if(Rk(job,100,job)-Rk(job,70,job)!==30)throw Error("Missing talent points");
@@ -73,6 +73,18 @@ try {
         }
       }
       const hero=st("advanced-progression");
+      const fresh = {...hero, jobLevel:50, jobExp:0};
+      const jobCurve = Array.from({length:50}, (_, index) => xh(50 + index, fresh));
+      if (jobCurve[0] !== 28637 || jobCurve[1] !== 30757 || jobCurve.some((need, index) => index && need <= jobCurve[index - 1])) {
+        throw Error("The advanced Job EXP curve must keep increasing from the original Job Lv 50 threshold");
+      }
+      const firstRun = new Iw(fresh), firstReward = jobCurve[0] + 10;
+      firstRun.addJob(firstReward);
+      Rw(fresh,{skipped:true,win:false,time:0,kills:0,bossKills:0,mvps:[],baseExp:0,jobExp:firstReward,loot:[],cards:[],eggs:[]});
+      if (firstRun.jobLevel !== 51 || fresh.jobLevel !== 51 || firstRun.jobExp !== 10 || fresh.jobExp !== 10) {
+        throw Error("Battle and settlement must share the same advanced Job EXP thresholds");
+      }
+      io(hero);
       const job = Oc(hero);
       const attackFrom = (weaponAtk, weaponMatk) => {
         const stats = Ia(job);

@@ -1,0 +1,104 @@
+import { BLEED_ON_HIT, HIT_DRAIN_FRACTION, METEOR_ON_HIT, NIGHTMARE_CURSE, createTriggeredSkill } from "./standalone-card-triggers.js";
+import { PUNK, TIMEHOLDER } from "./standalone-clock-tower-cards.js";
+
+// Score stat changes, never card IDs. Conditional effects use an estimated
+// coverage, not the particular enemies in the currently selected stage.
+const LIMITED_TARGET_SHARE = 0.25;
+const REGEN_KNEE = 3; // HP/s per card
+const DAMAGE_UNIT = 500; // total base damage per cast at neutral power
+const RANGE_UNIT = 100; // world units
+const CONTROL_SHARE = 0.5; // bosses ignore crowd control
+
+// Read the unmodified skill at its triggered level. Never fire it, roll for
+// hits, or use the wearer's build to determine the value of the card itself.
+export function scoreTriggeredSkill(chance, skill, weights) {
+  const { cfg, level, dmgScale } = skill;
+  const impacts = Math.round(cfg.ticks?.(level) ?? 1);
+  if (chance <= 0 || impacts <= 0) return 0;
+  const damage = cfg.dmg(level) * dmgScale * impacts;
+  const spread = cfg.scatter === false ? 0 : cfg.area?.(level) ?? 0;
+  // Scatter extends reach but does not cover the entire area.
+  const reach = (cfg.tickRadius ?? 0) + spread / 2;
+  const damageScore = weights.damageMult * Math.log2(1 + damage / DAMAGE_UNIT);
+  const areaScore = weights.areaMult * reach / (RANGE_UNIT + reach);
+
+  const hit = cfg.hit?.(level, skill) ?? {};
+  const stun = hit.stun ? Math.min(1, Math.max(0, hit.stunChance ?? 1)) : 0;
+  // Value one or more successful stuns across the impacts, not a stack of
+  // simultaneous stuns. A stunned target cannot also be knocked back.
+  const stunSeconds = (1 - (1 - stun) ** impacts) * (hit.stun ?? 0);
+  const knock = hit.knock ?? 0;
+  const displacement = (1 - stun) * 0.25 * knock / (RANGE_UNIT + knock);
+  const controlScore = weights.stunChance * CONTROL_SHARE * (stunSeconds + displacement);
+  return chance * (damageScore + areaScore + controlScore);
+}
+
+// Extended combat stats use the same units as the corresponding core stats.
+// Only supported numeric effects contribute. State flags and counters do not.
+function extendedScore(ext, weights, skills) {
+  const {
+    orcArcherChance = 0, orcDamage = 0, neutralResist = 0, demonResist = 0,
+    physicalBossDamage = 0, magicBossDamage = 0, physicalMobDamage = 0,
+    punkSpeed = 0, clockGuard = 0, alarmHp = 0, timeholderMatk = 0,
+    meleeReflect = 0, hunterFlyChance = 0,
+    killerMantisChance = 0, darkLordMeteorChance = 0, mayaCounter = 0,
+    basicAttackSpeed = 0, killExpBonus = 0, extraDamageTaken = 0, nightmareCurseChance = 0,
+    silenceResist = 0, nightmareSlowResist = 0,
+  } = ext;
+  // All monsters grant this bonus. Keep its damage cost outside the limited-target discount.
+  const killExpScore = killExpBonus * weights.expMult / (1 + extraDamageTaken);
+  const limited = orcArcherChance * weights.expMult
+    + (silenceResist + nightmareSlowResist) * weights.stunChance * CONTROL_SHARE
+    + (orcDamage + physicalMobDamage) * weights.damageMult
+    + (neutralResist + demonResist + clockGuard) * weights.damageReduction;
+  const triggered = darkLordMeteorChance
+    ? scoreTriggeredSkill(darkLordMeteorChance, createTriggeredSkill(skills, METEOR_ON_HIT), weights)
+    : 0;
+  // HP-based damage is measured in multiples of max HP, avoiding a GS
+  // feedback loop when other equipment or buffs change the player's HP.
+  const bleed = BLEED_ON_HIT.maxHpPerSecond * BLEED_ON_HIT.seconds;
+  // A slow removes half of movement speed. Do not count it as a full stun.
+  const curse = nightmareCurseChance * (
+    NIGHTMARE_CURSE.mark * NIGHTMARE_CURSE.markTime * weights.damageMult
+    + .5 * NIGHTMARE_CURSE.slow * weights.stunChance * CONTROL_SHARE
+  );
+  return limited * LIMITED_TARGET_SHARE + killExpScore + curse
+    + basicAttackSpeed * (weights.basicAttackSpeed ?? 0)
+    + (physicalBossDamage + magicBossDamage) * weights.bossEliteMult
+    + alarmHp * (weights.maxHpPct ?? 0)
+    + punkSpeed * (weights.speedMult ?? 0) * PUNK.duration / PUNK.cooldown
+    + timeholderMatk * weights.damageMult
+    + (timeholderMatk ? weights.stunChance * CONTROL_SHARE * TIMEHOLDER.duration / TIMEHOLDER.cooldown : 0)
+    + meleeReflect * weights.endureReflect
+    // Maya negates the whole hit and counters for ten attack units.
+    + mayaCounter * (weights.damageReduction + weights.damageMult * Math.log2(1 + 10))
+    + hunterFlyChance * HIT_DRAIN_FRACTION * weights.lifesteal
+    + killerMantisChance * weights.dotDmg * Math.log2(1 + bleed)
+    + triggered;
+}
+
+export function scoreStatChanges(before, after, weights, relativeWeights, isCard = false, skills) {
+  let score = extendedScore(after.ext, weights, skills) - extendedScore(before.ext, weights, skills);
+  for (const key of Object.keys(before)) {
+    if (key === "ext") continue;
+    let amount = after[key] - before[key];
+    if (!amount) continue;
+    // A bonus EXP gem duplicates a regular gem. A 10% chance is valued
+    // like +10% EXP. The combat stat and the chance to drop a card are untouched.
+    if (key === "extraGemChance") {
+      score += amount * weights.expMult;
+      continue;
+    }
+    if (isCard && key === "regen" && amount > 0) {
+      // Keep the existing curve through 3 HP/s. Above it, at most another
+      // quarter of the regen weight (3 GS) can be earned per card.
+      const base = Math.min(amount, REGEN_KNEE);
+      amount = base / (1 + base / 1.5) + 0.25 * (amount - base) / amount;
+    }
+    const relative = relativeWeights[key];
+    score += relative === undefined
+      ? (weights[key] ?? 0) * amount
+      : relative * (amount / before[key]);
+  }
+  return score;
+}

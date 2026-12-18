@@ -2,7 +2,7 @@ import {createTownChatFeed} from "./standalone-town-chat-feed.js";
 import { TOWN_MAP, TOWN_VERSION, CHAT_INTERVAL, cleanText, validPeerId, parsePeer, validateMotion, validateLook } from "./standalone-town-protocol.js";
 import { createWhisperIdentity, createWhisperTransport } from "./standalone-town-whisper.js";
 
-export async function createTownNetwork({ config, id, metadata, area, jobs, equipment, onPeer, onMotion, onLook = () => {}, onLeave, onChat, onWhisper = () => {}, onRelayStatus = () => {}, onParty = () => {}, onInspect = () => {}, partyInvites = false, onEmote = () => {}, onStatus, onCount, clientFactory, whisperIdentity }) {
+export async function createTownNetwork({ config, id, metadata, area, jobs, equipment, onPeer, onMotion, onLook = () => {}, onContact = () => {}, onGuild = () => {}, onLeave, onChat, onWhisper = () => {}, onRelayStatus = () => {}, onParty = () => {}, onInspect = () => {}, partyInvites = false, onEmote = () => {}, onStatus, onCount, clientFactory, whisperIdentity }) {
   const identity = await (whisperIdentity ?? createWhisperIdentity());
   // inspect: 1 tells peers this client answers 查看裝備 requests.
   const snapshot = () => ({ ...metadata(), whisperKey: identity.publicKey, partyInvites: partyInvites ? 1 : 0, inspect: 1 });
@@ -12,11 +12,12 @@ export async function createTownNetwork({ config, id, metadata, area, jobs, equi
     realtime: { heartbeatIntervalMs: 20000 },
   });
   const peers = new Map(), pending = new Map(), chatTimes = new Map(), chatIds = new Set(), emoteTimes = new Map(), awaitingState = new Set();
-  let disposed = false, online = false, roomReady = false, inboxReady = false, trackedSeq = -1, trackedLookSeq = -1;
+  let disposed = false, online = false, trackedSeq = -1, trackedLookSeq = -1;
   let lastChat = -Infinity, lastWhisper = -Infinity, lastEmote = -Infinity, trackingTimer = null, connectTimer = null;
   const channelName = config.room;
-  const inbox = client.channel(`${channelName}:inbox:${id}`, { config: { broadcast: { ack: true, self: false } } });
-  const room = client.channel(channelName, { config: { broadcast: { ack: true, self: false }, presence: { key: id } } });
+  const channels = { room: null, inbox: null }, subscribed = new Set();
+  const RETRY_START_MS = 1000, RETRY_MAX_MS = 15000;
+  let activeJoin = null, retryTimer = null, retryDelay = RETRY_START_MS;
   const status = value => { if (!disposed) onStatus(value); };
   const isCurrent = () => !disposed && online;
   const count = () => onCount(peers.size + (online ? 1 : 0));
@@ -109,7 +110,7 @@ export async function createTownNetwork({ config, id, metadata, area, jobs, equi
   function syncPeers() {
     if (disposed || !online) return;
     const active = new Set();
-    for (const [peerId, entries] of Object.entries(room.presenceState())) {
+    for (const [peerId, entries] of Object.entries(channels.room.presenceState())) {
       if (peerId === id || active.size >= 500 || !Array.isArray(entries)) continue;
       const peer = entries.slice(-3).map(value => parsePeer(value, peerId, area, jobs, equipment)).find(Boolean);
       if (!peer) continue;
@@ -120,7 +121,19 @@ export async function createTownNetwork({ config, id, metadata, area, jobs, equi
         receiveLook(peerId, { look: peer.look, seq: peer.lookSeq });
         // Quick-party seeking changes through Presence only.
         const current = peers.get(peerId);
+        if (current.friendContact !== peer.friendContact) {
+          current.friendContact = peer.friendContact;
+          onContact(peerId);
+        }
+        if (current.guild?.name !== peer.guild?.name || current.guild?.emblem !== peer.guild?.emblem ||
+            current.guild?.title !== peer.guild?.title || current.guildInvites !== peer.guildInvites) {
+          current.guild = peer.guild;
+          current.guildInvites = peer.guildInvites;
+          onGuild(peerId, peer.guild);
+        }
         if (peer.quick) current.quick = peer.quick; else delete current.quick;
+        if(peer.pvpChallenges){current.pvpChallenges=true;current.pvpDuels=peer.pvpDuels===true;current.pvpBusy=peer.pvpBusy;if(peer.pvpParty)current.pvpParty=peer.pvpParty;else delete current.pvpParty;}
+        else{delete current.pvpChallenges;delete current.pvpDuels;delete current.pvpBusy;delete current.pvpParty;}
       }
       const buffered = pending.get(peerId);
       pending.delete(peerId);
@@ -141,57 +154,94 @@ export async function createTownNetwork({ config, id, metadata, area, jobs, equi
     count();
   }
   async function track() {
-    if (!isCurrent()) return false;
+    const join = activeJoin;
+    if (!join) return false;
     const state = snapshot();
-    const result = await room.track(state);
-    if (result === "ok") { trackedSeq = state.motion.seq; trackedLookSeq = state.lookSeq ?? 0; }
-    return result === "ok";
+    const result = await channels.room.track(state);
+    if (join !== activeJoin || result !== "ok") return false;
+    trackedSeq = state.motion.seq; trackedLookSeq = state.lookSeq ?? 0;
+    return true;
   }
   async function ready() {
-    if (disposed || online || !roomReady || !inboxReady) return;
-    online = true;
-    status("online");
-    if (!await track()) { disconnected(); return; }
-    if (!isCurrent()) return;
-    syncPeers();
-    await broadcast("hello", {});
-    clearInterval(trackingTimer);
-    trackingTimer = setInterval(() => void track().catch(() => {}), 15000);
-    clearTimeout(connectTimer);
+    if (disposed || activeJoin || retryTimer !== null || subscribed.size !== 2) return;
+    // The SDK can rejoin the same channel while a previous push is still pending.
+    const join = Symbol();
+    activeJoin = join;
+    try {
+      const registered = await track();
+      if (join !== activeJoin) return;
+      if (!registered) return disconnected({ retry: true });
+      online = true;
+      status("online");
+      syncPeers();
+      clearTimeout(connectTimer);
+      retryDelay = RETRY_START_MS;
+      trackingTimer = setInterval(() => void track().catch(() => {}), 15000);
+      await broadcast("hello", {});
+    } catch {
+      if (join === activeJoin) disconnected({ retry: true });
+    }
   }
-  function disconnected() {
+  function disconnected({ retry }) {
     if (disposed) return;
+    activeJoin = null;
     online = false;
     whispers.disconnect();
     clearInterval(trackingTimer);
     for (const peerId of peers.keys()) onLeave(peerId);
     peers.clear(); pending.clear(); awaitingState.clear(); chatTimes.clear(); emoteTimes.clear();
     count(); status("reconnecting");
-  }
-  function subscription(kind, value) {
-    if (disposed) return;
-    if (value === "SUBSCRIBED") {
-      if (kind === "room") roomReady = true; else inboxReady = true;
-      void ready().catch(disconnected);
-    } else if (["CHANNEL_ERROR", "TIMED_OUT", "CLOSED"].includes(value)) {
-      if (kind === "room") roomReady = false; else inboxReady = false;
-      disconnected();
+    if (retry && retryTimer === null) {
+      retryTimer = setTimeout(() => {
+        retryTimer = null;
+        connect();
+      }, retryDelay);
+      retryDelay = Math.min(retryDelay * 2, RETRY_MAX_MS);
     }
+  }
+  function subscribe(kind) {
+    const broadcast = { ack: true, self: false };
+    const channel = kind === "room"
+      ? client.channel(channelName, { config: { broadcast, presence: { key: id } } })
+      : client.channel(`${channelName}:inbox:${id}`, { config: { broadcast } });
+    channels[kind] = channel;
+    const current = () => !disposed && channels[kind] === channel;
+    if (kind === "room") {
+      channel.on("presence", { event: "sync" }, () => { if (current()) syncPeers(); });
+      channel.on("broadcast", { event: "town" }, ({ payload }) => { if (current()) receive(payload); });
+    } else {
+      channel.on("broadcast", { event: "state" }, ({ payload }) => { if (current()) receiveState(payload); });
+      channel.on("broadcast", { event: "whisper" }, ({ payload }) => { if (current()) void whispers.receive(payload); });
+    }
+    channel.subscribe(value => {
+      if (!current()) return;
+      if (value === "SUBSCRIBED") {
+        subscribed.add(kind);
+        void ready();
+      } else if (["CHANNEL_ERROR", "TIMED_OUT", "CLOSED"].includes(value)) {
+        // Supabase retries errors and timeouts itself. CLOSED removes the channel.
+        subscribed.delete(kind);
+        if (value === "CLOSED") channels[kind] = null;
+        disconnected({ retry: value === "CLOSED" });
+      }
+    });
+  }
+  function connect() {
+    if (disposed) return;
+    if (!channels.inbox) subscribe("inbox");
+    if (!channels.room) subscribe("room");
+    // A failed Presence push leaves both subscriptions intact.
+    void ready();
   }
   async function broadcast(kind, payload) {
     if (!isCurrent()) return false;
-    const result = await room.send({ type: "broadcast", event: "town", payload: { v: TOWN_VERSION, map: TOWN_MAP, id, kind, payload } });
+    const result = await channels.room.send({ type: "broadcast", event: "town", payload: { v: TOWN_VERSION, map: TOWN_MAP, id, kind, payload } });
     return result === "ok";
   }
 
-  room.on("presence", { event: "sync" }, syncPeers);
-  room.on("broadcast", { event: "town" }, ({ payload }) => receive(payload));
-  inbox.on("broadcast", { event: "state" }, ({ payload }) => receiveState(payload));
-  inbox.on("broadcast", { event: "whisper" }, ({ payload }) => { void whispers.receive(payload); });
   status("connecting");
   connectTimer = setTimeout(() => { if (!online) status("error"); }, 20000);
-  inbox.subscribe(value => subscription("inbox", value));
-  room.subscribe(value => subscription("room", value));
+  connect();
 
   return Object.freeze({
     get online() { return online && !disposed; },
@@ -207,7 +257,7 @@ export async function createTownNetwork({ config, id, metadata, area, jobs, equi
     peer: peerId => peers.get(peerId),
     peers: () => [...peers.values()],
     // Re-publish Presence now (quick-party start/stop); routine updates stay on the timer.
-    refresh: () => track().catch(() => false),
+    refresh: async () => isCurrent() && track().catch(() => false),
     async sendParty(peerId, data) {
       const peer = peers.get(peerId);
       if (!peer) return {ok:false,reason:"missing"};
@@ -257,9 +307,9 @@ export async function createTownNetwork({ config, id, metadata, area, jobs, equi
     resync() { if (isCurrent()) void broadcast("hello", {}); },
     async close() {
       if (disposed) return;
-      disposed = true; online = false;feedAbort.abort();
+      disposed = true; online = false; activeJoin = null; feedAbort.abort();
       whispers.close();
-      clearInterval(trackingTimer); clearTimeout(connectTimer);
+      clearInterval(trackingTimer); clearTimeout(connectTimer); clearTimeout(retryTimer);
       const removal = client.removeAllChannels();
       client.realtime.disconnect();
       await removal;

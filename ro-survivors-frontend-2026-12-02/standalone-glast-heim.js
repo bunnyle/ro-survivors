@@ -19,5 +19,10 @@ export const GLAST_HEIM_MOB_LEVELS = Object.freeze({
   whisper: 52, zombie: 52, skeleton: 53, skel_archer: 53, skel_soldier: 54, ghoul: 54, wraith: 55, khalitzburg: 56,
 });
 
-// Mini-bosses count at stage levels too; Dark Lord is already Lv 56.
-export const GLAST_HEIM_BOSS_LEVELS = Object.freeze({ abysmal_knight: 54, skeleton_general: 55 });
+// Use the 3- and 6-minute encounter stats before difficulty scaling. HP here
+// already includes the expedition adjustment. Shared monsters on other maps
+// retain their native stats, skills and drops.
+export const GLAST_HEIM_MINI_STATS = Object.freeze({
+  skeleton_general: Object.freeze({ level: 54, hp: 1_400_000, damage: 94 }),
+  abysmal_knight: Object.freeze({ level: 55, hp: 1_700_000, damage: 97 }),
+});

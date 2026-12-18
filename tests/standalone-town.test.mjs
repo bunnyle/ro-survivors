@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { createTownArea, sampleMotion, validateMotion, validateLook, cleanText } from "../ro-survivors-frontend-2026-12-02/standalone-town-protocol.js";
+import { createTownArea, sampleMotion, validateMotion, validateLook, cleanText, parsePeer, TOWN_VERSION, TOWN_MAP } from "../ro-survivors-frontend-2026-12-02/standalone-town-protocol.js";
 import { terrainCameraBounds, cameraTargetForFootprint } from "../ro-survivors-frontend-2026-12-02/standalone-town-camera.js";
 
 const openArea = () => createTownArea({ w: 16, h: 16, mask: new Uint8Array(256).fill(1) }, 10,
@@ -40,12 +40,39 @@ test("long walking paths finish and stop at the last reachable point", () => {
   assert.deepEqual(sampleMotion(motion, 20, area), { x: 1105, y: 25 });
 });
 
+test("guild invitations require a positive signal and a valid town contact, even without a badge", () => {
+  const id = crypto.randomUUID(), area = openArea(), jobs = new Set(["swordsman"]);
+  const base = {v:TOWN_VERSION, map:TOWN_MAP, id, name:"乙", friendContact:crypto.randomUUID(),
+    look:{job:"swordsman", gender:"m"}, motion:{type:"stop", x:45, y:45, at:1, seq:0, f:0}};
+  const eligible = extra => parsePeer({...base,...extra},id,area,jobs).guildInvites;
+  assert.equal(eligible({guildInvites:1}),true);
+  assert.equal(eligible({}),false,"hidden membership, old clients and loading snapshots");
+  assert.equal(eligible({guildInvites:"1"}),false);
+  assert.equal(eligible({guildInvites:1,friendContact:"invalid"}),false);
+  assert.equal(eligible({guildInvites:1,guild:{name:"星光旅團",emblem:0}}),false);
+});
+
 test("remote avatar assets and chat strings are bounded", () => {
   const jobs = new Set(["swordsman"]), equipment = new Set([1101]);
   assert.equal(validateLook({ job: "../../remote", gender: "m" }, jobs, equipment), null);
   assert.deepEqual(validateLook({ job: "swordsman", gender: "f", hair: 1, equip: { weapon: 1101, headTop: 99999 } }, jobs, equipment).equip, { weapon: 1101 });
   assert.equal(cleanText("\u202ehello\u0000"), "hello");
   assert.equal(Array.from(cleanText("南".repeat(1000))).length, 160);
+});
+
+test("guild nameplates accept legacy peers and show only a bounded, optional title", () => {
+  const id = crypto.randomUUID();
+  const peer = {
+    v:TOWN_VERSION, map:TOWN_MAP, id, name:"官方測試員", look:{job:"swordsman",gender:"m"},
+    motion:{type:"stop",x:45,y:45,f:0,at:1,seq:0},
+  };
+  const read = guild => parsePeer({...peer,guild}, id, openArea(), new Set(["swordsman"])).guild;
+  const badge = {name:"TEST工會UI",emblem:1};
+  assert.deepEqual(read(badge), badge);
+  assert.deepEqual(read({...badge,title:"\n會長\u202e"}), {...badge,title:"會長"});
+  assert.deepEqual(read({...badge,title:42}), badge);
+  assert.deepEqual(read({...badge,title:"甲".repeat(13),invite:true}), {...badge,title:"甲".repeat(12)});
+  assert.equal(read({title:"會長",emblem:1}), undefined);
 });
 
 test("cosmetic hats use the renderable headgear catalog rather than the combat item list", () => {

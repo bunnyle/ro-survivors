@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
+import { ANT_NEST_STAGE, MAYA_PET } from "../ro-survivors-frontend-2026-12-02/standalone-ant-hell.js";
 
 const bundle = readFileSync(new URL(
   "../ro-survivors-frontend-2026-12-02/build/main-B5fPZH1M.js", import.meta.url,
@@ -14,11 +15,11 @@ function extract(start, end) {
 }
 
 // Exercise the shipped egg registry, kill-drop branch, settlement and restore
-// code. Only the surrounding game state, RNG and storage are fixtures.
+// code. Bonus constructors, surrounding game state, RNG and storage are fixtures.
 const implementations = [
   extract("function isStandaloneSnakePet(", "function un("),
   extract("function un(", "const fb="),
-  "const " + extract("B5=Object.fromEntries(", ";function N_(") + ";",
+  extract("function Ft(", "function N_("),
   extract("function z_(", "function yb("),
   "function rollEgg(e,l=false,c=1){" + extract(
     "const h=$n[e.def.id],snakeEgg=", "const m=e.def.boss===",
@@ -27,19 +28,14 @@ const implementations = [
     "for(const i of this.runEggs)", "const t=this.weapons.find",
   ) + "}",
 ].join("\n");
-const definitions = [
-  { id: "dark_snake_lord", egg: 9148, secret: true },
-  { id: "poring", egg: 9001 },
-  { id: "moonlight", egg: 9112 },
-  { id: "mastering", egg: 9069, from: "poring" },
-  { id: "another_secret", egg: 9999, secret: true },
-];
+const bonuses = Object.fromEntries("eg ar wh sg ag Zf dl Uv Gv Wv tg Hv Kv kL xL SL ML $L SE".split(" ")
+  .map(name => [name, value => value]));
 
 function fixture({ standalone = true, roll = 0, pets = {}, world = {} } = {}) {
   let state = { pets: structuredClone(pets) }, randomCalls = 0, writes = 0;
   const drops = [];
   const context = {
-    Fo: definitions, $n: Object.fromEntries(definitions.map(p => [p.id, p])),
+    ...bonuses, MAYA_PET, Fo: [{ id: "another_secret", egg: 9999, secret: true }],
     isStandaloneGame: () => standalone,
     ge: () => { randomCalls++; return roll; }, Gn: 0,
     awardStandaloneShadowDyeForKill: () => false,
@@ -57,14 +53,65 @@ function fixture({ standalone = true, roll = 0, pets = {}, world = {} } = {}) {
   };
   return {
     context, game, drops, eggMap: vm.runInContext("B5", context),
-    kill(id = "dark_snake_lord", { blocked = false, multiplier = 1, boss = "mvp" } = {}) {
-      context.rollEgg.call(game, { def: { id, boss }, x: 10, y: 20 }, blocked, multiplier);
+    kill(id = "dark_snake_lord", { blocked = false, multiplier = 1, boss = "mvp", wbInit = false } = {}) {
+      context.rollEgg.call(game, { def: { id, boss }, x: 10, y: 20, wbInit }, blocked, multiplier);
     },
     settle(eggs, active = null, seconds = 0) { context.z_(active, seconds, eggs); },
     restore(eggs, pickups = []) { game.runEggs = eggs; context.restoreEggLocks.call(game, { pickups }); },
     state: () => state, randomCalls: () => randomCalls, writes: () => writes,
   };
 }
+
+const practice = { stageId: ANT_NEST_STAGE, script: {} };
+
+test("Maya's pet egg uses the 1% boss rate and the difficulty multiplier in solo practice", () => {
+  for (const multiplier of [1, 2]) {
+    const hit = fixture({ world: practice, roll: .01 * multiplier - .000001 });
+    assert.equal(hit.eggMap[9149], "maya");
+    hit.kill("maya", { multiplier });
+    hit.kill("maya", { multiplier });
+    assert.deepEqual(hit.drops, [["egg", 24, 24, 0, 9149, 0]]);
+    assert.equal(hit.randomCalls(), 1);
+    assert.equal(hit.writes(), 0);
+    const miss = fixture({ world: practice, roll: .01 * multiplier });
+    miss.kill("maya", { multiplier });
+    assert.deepEqual(miss.drops, []);
+  }
+});
+
+test("world hunts, other stages, blocked loot and ordinary ant eggs cannot award Maya", () => {
+  for (const [world, options] of [
+    [{}, { wbInit: true }], [{ difficulty: { world: 1 } }], [{ coop: {} }],
+    [{ localStageLoot: false }], [{ stageId: "prontera" }], [{}, { blocked: true }], [{}, { boss: null }],
+  ]) {
+    const f = fixture({ world: { ...practice, ...world } });
+    f.kill("maya", options);
+    f.kill("ant_egg", { boss: null });
+    assert.equal(f.randomCalls(), 0);
+    assert.deepEqual(f.drops, []);
+  }
+  assert.equal(fixture({ standalone: false }).eggMap[9149], undefined);
+});
+
+test("Maya survives resume and settlement without duplicate eggs or lost intimacy", () => {
+  for (const [eggs, pickups] of [[[], [{ kind: "egg", ref: 9149 }]], [[9149], []]]) {
+    const resumed = fixture({ world: practice });
+    resumed.restore(eggs, pickups);
+    resumed.kill("maya");
+    assert.deepEqual(resumed.drops, []);
+    assert.deepEqual(resumed.state().pets, {});
+  }
+  const hatched = fixture({ world: practice });
+  hatched.settle([9149]);
+  assert.equal(hatched.state().pets.maya.intimacy, 250);
+  hatched.settle([], "maya", 50);
+  assert.equal(hatched.state().pets.maya.intimacy, 260);
+  const owned = fixture({ world: practice, pets: hatched.state().pets });
+  owned.kill("maya");
+  assert.equal(owned.randomCalls(), 0);
+  owned.settle([9149]);
+  assert.deepEqual(owned.state(), hatched.state());
+});
 
 test("snake egg resolves only in standalone; ordinary boss and mob rates stay unchanged", () => {
   const local = fixture(), online = fixture({ standalone: false });

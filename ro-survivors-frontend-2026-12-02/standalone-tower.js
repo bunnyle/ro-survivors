@@ -161,6 +161,13 @@ export function createStandaloneTowerStore(adapters) {
     };
   };
 
+  const resumable = (state, run) => {
+    const session = sessionOf(state, run, ["suspended", "active"]);
+    if (session.mode !== "score" || session.resumed || !session.checkpoint) fail("resume");
+    if (timestamp() - integer(session.saved) > STANDALONE_TOWER_RESUME_WINDOW) fail("expired");
+    return session;
+  };
+
   const store = {
     info(id) { return describe(read(id)); },
 
@@ -239,10 +246,14 @@ export function createStandaloneTowerStore(adapters) {
       return true;
     },
 
+    // Load the frozen appearance before spending the single resume. Re-read
+    // and revalidate the session in resume() after asynchronous loading.
+    resumeCharacter(id, run) {
+      return copy(resumable(read(id), run).char);
+    },
+
     resume(id, run) {
-      const state = read(id), session = sessionOf(state, run, ["suspended", "active"]);
-      if (session.mode !== "score" || session.resumed || !session.checkpoint) fail("resume");
-      if (timestamp() - integer(session.saved) > STANDALONE_TOWER_RESUME_WINDOW) fail("expired");
+      const state = read(id), session = resumable(state, run);
       // Imported checkpoints bypass saveCheckpoint, so validate again before
       // consuming the one permitted resume or allowing q1() to expand moves.
       const restore = { ...restorePacket(session, session.checkpoint), best: state.progress.best };

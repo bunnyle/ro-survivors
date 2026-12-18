@@ -8,6 +8,10 @@ test-results/
 __pycache__/
 /.impeccable/review/
 
+/rust/collision/target/
+/server/game-guard/*.env
+/server/game-guard/.env*
+
 # Local Cloudflare secrets
 .dev.vars
 .wrangler/

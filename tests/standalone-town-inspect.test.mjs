@@ -16,6 +16,8 @@ const profile = () => ({
 
 test("an equipment profile from another player keeps only bounded, typed fields", () => {
   const clean = sanitizeInspectProfile(profile());
+  assert.equal(clean.advancedJob, undefined);
+  assert.equal(sanitizeInspectProfile({ ...profile(), advancedJob: "<b>paladin</b>" }).advancedJob, undefined);
   assert.deepEqual(clean.gear[0], { slot: "weapon", itemId: 1116, cards: [4004, null], quality: 3, refine: 7, ilvl: 40, tier: 4,
     affixes: [{ stat: "str", value: 2 }, { stat: "skill", value: 0.15, skill: "bash" }, { stat: "cd", value: 0.02 }] });
   assert.deepEqual(clean.talents, { "swordsman.0.bash_dmg": 3, "knight.1.spear_mastery": 5 }, "the game's dotted talent ids are kept");
@@ -59,6 +61,9 @@ test("both sides fingerprint the same profile alike, and any change moves the fi
   assert.match(await inspectProfileHash(once), /^[0-9a-f]{32}$/);
   const changed = profile(); changed.talents["swordsman.0.bash_dmg"] = 4;
   assert.notEqual(await inspectProfileHash(sanitizeInspectProfile(changed)), await inspectProfileHash(once));
+  const advanced = sanitizeInspectProfile({ ...profile(), advancedJob: "lord_knight" });
+  assert.equal(advanced.advancedJob, "lord_knight");
+  assert.notEqual(await inspectProfileHash(advanced), await inspectProfileHash(once), "a newly advanced job invalidates the old profile");
 });
 
 test("only peers advertising inspect support, with a whisper key, are asked", () => {
@@ -74,7 +79,7 @@ test("only peers advertising inspect support, with a whisper key, are asked", ()
 const [alice, bob, eve] = await Promise.all([createWhisperIdentity(), createWhisperIdentity(), createWhisperIdentity()]);
 const room = "inspect-unit-test";
 const peers = new Map([[alice.id, { id: alice.id, name: "甲", whisperKey: alice.publicKey, inspect: true, look: { job: "knight" } }],
-  [bob.id, { id: bob.id, name: "乙", whisperKey: bob.publicKey, inspect: true, look: { job: "swordsman", gender: "m" } }],
+  [bob.id, { id: bob.id, name: "乙", whisperKey: bob.publicKey, inspect: true, look: { job: "crusader", gender: "m" } }],
   [eve.id, { id: eve.id, name: "丙", whisperKey: eve.publicKey, inspect: true, look: { job: "thief" } }]]);
 
 function town() {
@@ -95,11 +100,12 @@ function town() {
 
 test("查看裝備 asks one player through the encrypted inbox and opens that player's profile", async () => {
   const world = town();
-  const left = world.make(alice, () => null), right = world.make(bob, profile), third = world.make(eve, profile);
+  const left = world.make(alice, () => null), right = world.make(bob, () => ({ ...profile(), jobLevel: 50, advancedJob: "paladin" })), third = world.make(eve, profile);
   assert.equal(await left.controller.request(bob.id), true);
   while (!world.shown.length) await new Promise(resolve => setTimeout(resolve, 2));
-  assert.deepEqual(world.shown.map(({ viewer, name, look }) => ({ viewer, name, look })), [{ viewer: alice.id, name: "乙", look: { job: "swordsman", gender: "m" } }]);
+  assert.deepEqual(world.shown.map(({ viewer, name, look }) => ({ viewer, name, look })), [{ viewer: alice.id, name: "乙", look: { job: "crusader", gender: "m" } }]);
   assert.equal(world.shown[0].value.gear[0].itemId, 1116);
+  assert.equal(world.shown[0].value.advancedJob, "paladin");
   assert.deepEqual(world.served, [bob.id]);
   assert.ok(world.wire.every(packet => !JSON.stringify(packet).includes("1116")), "the profile is encrypted on the wire");
   assert.ok(world.wire.some(packet => packet.kind === "inspect-ack"));

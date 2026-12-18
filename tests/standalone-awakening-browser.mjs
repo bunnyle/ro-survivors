@@ -25,7 +25,7 @@ window.__awakeTest={
  start:async(id,stage)=>{cl();await Zi(st(id),undefined,{...An,bank:1},stage);await W.world3d.whenReady();},
  body:()=>({maxHp:W.stats.maxHp,power:W.stats.powerRanged,slots:W.maxSkills,awakened:!!W.look?.awakened,jobMax:W.charExp?.jobMax}),
  jobCap:id=>Wi(st(id).job,st(id)),
- jobExpRule:(id,stage)=>{const x=new Iw(st(id),{jobCap:pt[stage].jobCap,jobRank:stageJobRank(stage)});return{cap:x.jobCap,decay:x.jobDecay};},talentPoints:id=>{const c=st(id);return Rk(c.job,c.jobLevel,c.job);},expFor:level=>xh(level),
+ jobExpRule:(id,stage)=>{const x=new Iw(st(id),{jobCap:pt[stage].jobCap,jobRank:stageJobRank(stage)});return{cap:x.jobCap,decay:x.jobDecay};},talentPoints:id=>{const c=st(id);return Rk(c.job,c.jobLevel,c.job);},expFor:(id,level)=>xh(level,st(id)),
  settle(id,stage,jobExp){const c=st(id);Rw(c,{time:0,level:1,kills:0,mvps:[pt[stage].bosses.at(-1).id],stage,win:true,loot:[],cards:[],eggs:[],baseExp:0,jobExp,killsBy:{}});io(c);return{jobLevel:c.jobLevel,cleared:c.stagesCleared??[]};},
  picker:()=>!document.getElementById('picker').classList.contains('hidden'),
  lines:[],
@@ -80,7 +80,7 @@ try{
   assert.ok(Math.abs(later.maxHp/before.maxHp-2.5)<0.05,`HP x2.5 (${before.maxHp} -> ${later.maxHp})`);
 
   // Job Lv 51-100 cost what Job Lv 1-50 do, and every Job Lv is a talent point.
-  const curve=await page.evaluate(()=>[1,25,49].map(l=>[window.__awakeTest.expFor(l),window.__awakeTest.expFor(l+50)]));
+  const curve=await page.evaluate(id=>[1,25,49].map(l=>[window.__awakeTest.expFor(id,l),window.__awakeTest.expFor(id,l+50)]),id);
   for(const [a,b] of curve)assert.equal(b,a);
   const levelled=await page.evaluate(id=>window.__awakeTest.settle(id,"geffen",1e12),id);
   report.levelled=levelled;

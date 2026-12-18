@@ -83,7 +83,10 @@ function run(command,directory,state){
   writeFileSync(eventPath,JSON.stringify({repository:{default_branch:"main",fork:true}}));
   return spawnSync(process.execPath,[fileURLToPath(new URL("../scripts/auto-sync.mjs",import.meta.url)),command],{
     cwd:directory,encoding:"utf8",
-    env:{...process.env,RUNNER_TEMP:directory,GITHUB_WORKSPACE:directory,GITHUB_OUTPUT:join(directory,"out"),GITHUB_STEP_SUMMARY:join(directory,"summary"),GITHUB_EVENT_PATH:eventPath,GITHUB_REPOSITORY:"a/fork",GITHUB_EVENT_NAME:"schedule",GITHUB_REF:"refs/heads/main",GITHUB_SHA:own,GH_TOKEN:""},
+    // TMPDIR can be inside a checkout. Never discover its origin or use a
+    // network transport when the fixture exercises the failed sync path.
+    env:{...process.env,GIT_DIR:join(directory,".git"),GIT_WORK_TREE:directory,GIT_ALLOW_PROTOCOL:"file",
+      RUNNER_TEMP:directory,GITHUB_WORKSPACE:directory,GITHUB_OUTPUT:join(directory,"out"),GITHUB_STEP_SUMMARY:join(directory,"summary"),GITHUB_EVENT_PATH:eventPath,GITHUB_REPOSITORY:"a/fork",GITHUB_EVENT_NAME:"schedule",GITHUB_REF:"refs/heads/main",GITHUB_SHA:own,GH_TOKEN:""},
   });
 }
 

@@ -1,6 +1,7 @@
 import {validPeerId} from "./standalone-town-protocol.js";
 import {validRoomCode} from "./standalone-party-protocol.js";
 import {quickPartyKey} from "./standalone-town-quick-party.js";
+import {validPvpChallenge} from "./standalone-town-pvp-protocol.js";
 
 export const TOWN_INVITE_LIFETIME = 60000;
 
@@ -8,6 +9,7 @@ export const TOWN_INVITE_LIFETIME = 60000;
 // No profile, credentials, executable text or server address crosses this channel.
 export function validTownPartyMessage(value) {
   if (!value || !validPeerId(value.inviteId)) return null;
+  if (typeof value.type === "string" && value.type.startsWith("pvp-")) return validPvpChallenge(value);
   if (value.type === "invite" && validRoomCode(value.code) && Number.isSafeInteger(value.expiresAt)) {
     // A quick-party invitation names the matched trip; older clients drop it
     // and show an ordinary invitation.

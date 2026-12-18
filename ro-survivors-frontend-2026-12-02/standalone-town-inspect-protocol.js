@@ -52,8 +52,10 @@ export function sanitizeInspectProfile(value) {
     if (item && !used.has(item.slot)) { used.add(item.slot); items.push(item); }
   }
   const source = record(value.record) ? value.record : {};
+  const advancedJob = typeof value.advancedJob === "string" && /^[a-z][a-z_]{0,31}$/.test(value.advancedJob) ? value.advancedJob : undefined;
   const profile = {level, jobLevel, stats, talents, gear:items,
     record:{stage:int(source.stage, 0, 999) ?? 0, bestLevel:count(source.bestLevel), wins:count(source.wins), runs:count(source.runs), totalKills:count(source.totalKills), mvps:count(source.mvps)},
+    ...(advancedJob ? {advancedJob} : {}),
     ...(typeof value.gs === "number" && Number.isFinite(value.gs) && value.gs >= 0 ? {gs:Math.min(Math.round(value.gs), 1e9)} : {})};
   return JSON.stringify(profile).length <= MAX_INSPECT_JSON ? profile : null;
 }

@@ -22,7 +22,7 @@ export function createFixtureClient(address,Socket=globalThis.WebSocket){
 
 // Isolated Supabase-shaped transport: the actual town network, crypto and UI run
 // in the browsers, while no test messages can reach real south-gate players.
-export async function townRealtimeFixture() {
+export async function townRealtimeFixture({drop=()=>false}={}) {
   const server=new WebSocketServer({host:"127.0.0.1",port:0}),packets=[];
   await new Promise(resolve=>server.once("listening",resolve));
   const sockets=new Set(),presence=new Map();
@@ -39,6 +39,7 @@ export async function townRealtimeFixture() {
       if(value.op==="track"){presence.set(socket,{room:value.name,data:value.data});sync(value.name);}
       if(value.op==="send"){
         packets.push(value);
+        if(drop(value))return;
         for(const other of sockets)if(other!==socket&&other.channels.has(value.name))other.send(JSON.stringify({name:value.name,type:"broadcast",event:value.event,payload:value.payload}));
       }
     });

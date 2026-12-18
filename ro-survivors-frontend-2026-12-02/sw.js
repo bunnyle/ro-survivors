@@ -5,7 +5,12 @@ const ASSETS = 'ro-assets-__ASSETS__';
 const FONTS = 'ro-fonts';
 // versión de release.json: la página solo avisa al jugador cuando cambia
 const RELEASE = '__RELEASE__';
-const PRECACHE = JSON.parse(atob('__PRECACHE__'));
+// Optional accelerator: version with the shell but fetch only for a battle.
+// A missing WASM binary must never block installation of the JS game.
+const COLLISION = 'build/collision.wasm';
+const FILES = JSON.parse(atob('__PRECACHE__'));
+const COLLISION_HASH = FILES.find(([file]) => file === COLLISION)?.[2];
+const PRECACHE = FILES.filter(([file]) => file !== COLLISION);
 const SCOPE = new URL(self.registration.scope);
 const INDEX = new URL('index.html', SCOPE).href;
 
@@ -22,27 +27,46 @@ async function report(force) {
   for (const c of await self.clients.matchAll({ type: 'window', includeUncontrolled: true })) c.postMessage({ t: 'sw-progress', p });
 }
 
-// cada archivo se cuenta mientras llega (leyendo una copia) y se guarda entero; si falla uno, falla la instalación
-// (como addAll) y se queda la versión de antes
-async function precache() {
-  const cache = await caches.open(SHELL);
-  await Promise.all(PRECACHE.map(async ([u]) => {
-    // cache: 'reload' para no meter en la caché nueva una copia vieja de la caché HTTP
-    let res = await fetch(new Request(u, { cache: 'reload' }));
-    if (!res.ok) throw new Error(u + ': ' + res.status);
-    // Safari no acepta una página servida por el worker si vino de una redirección: se guarda sin ella
-    if (res.redirected) res = new Response(await res.blob(), { status: res.status, statusText: res.statusText, headers: res.headers });
-    const body = res.clone().body;
-    if (body) {
-      const reader = body.getReader();
-      for (;;) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        loaded += value.length;
-        void report(false);
-      }
+async function matchesHash(response, expected) {
+  if (!expected) return true;
+  const digest = await crypto.subtle.digest('SHA-256', await response.clone().arrayBuffer());
+  const actual = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
+  return actual === expected;
+}
+
+// A first visit has just requested most of the shell. A URL alone does not
+// establish freshness (even a build/*.js path may keep its old name).
+async function verifiedResponse(url, expected) {
+  for (const cache of expected ? ['force-cache', 'reload'] : ['reload']) {
+    const response = await fetch(new Request(url, { cache, priority: 'low' }));
+    if (!response.ok) {
+      if (cache === 'reload') throw new Error(url + ': ' + response.status);
+      continue;
     }
-    await cache.put(u, res);
+    if (await matchesHash(response, expected)) {
+      // Safari no acepta una página servida por el worker si vino de una redirección: se guarda sin ella
+      if (!response.redirected) return response;
+      return new Response(await response.blob(), { status: response.status, statusText: response.statusText, headers: response.headers });
+    }
+  }
+  throw new Error('Stale deployment: ' + url);
+}
+
+async function precache() {
+  const shell = await caches.open(SHELL);
+  const assets = await caches.open(ASSETS);
+  let next = 0;
+  await Promise.all(Array.from({ length: Math.min(4, PRECACHE.length) }, async () => {
+    while (next < PRECACHE.length) {
+      const [url, size, hash] = PRECACHE[next++];
+      // Original-file fallback requires a network. Never replace a working
+      // offline version until the entire startup set has been stored.
+      const cache = url.startsWith('assets/') ? assets : shell;
+      const response = await verifiedResponse(url, hash);
+      await cache.put(url, response);
+      loaded += size;
+      void report(false);
+    }
   }));
   await report(true);
 }
@@ -75,42 +99,11 @@ self.addEventListener('activate', (e) => {
   );
 });
 
-// precarga desde la plaza (prefetch.ts): la página manda los archivos de los mapas de sus stages y aquí se bajan y
-// guardan de uno en uno, sin pasar por la página (en el iPhone, la memoria de la página es la que cierra Safari).
-// 'warm-stop' (al salir de la plaza) la corta para dejar la red a la partida.
-let warmGen = 0;
-let warmAbort = null;
-async function warm(gen, urls) {
-  const cache = await openCache(ASSETS);
-  if (!cache) return;
-  const abort = (warmAbort = new AbortController());
-  for (const u of urls) {
-    if (gen !== warmGen) return;
-    try {
-      if (await cached(cache, u, { ignoreVary: true })) continue;
-      const net = new URL(u);
-      net.searchParams.set('v', ASSETS);
-      const res = await fetch(net.href, { signal: abort.signal, priority: 'low' });
-      if (res.ok && res.status === 200 && gen === warmGen) await cache.put(u, res).catch(() => {});
-    } catch {
-      // cortada o sin red: lo que falte se bajará al jugar
-    }
-  }
-}
-
 // la página manda 'skip-waiting' cuando el jugador acepta la versión nueva
 self.addEventListener('message', (e) => {
   const d = e.data;
   if (d === 'skip-waiting') self.skipWaiting();
   else if (d && d.t === 'release?') e.ports[0]?.postMessage({ t: 'release', release: RELEASE });
-  else if (d && (d.t === 'warm' || d.t === 'warm-stop')) {
-    warmGen++;
-    warmAbort?.abort();
-    warmAbort = null;
-    if (d.t !== 'warm' || !Array.isArray(d.urls)) return;
-    const urls = d.urls.filter((u) => typeof u === 'string' && u.startsWith(SCOPE.origin + SCOPE.pathname + 'assets/'));
-    e.waitUntil(warm(warmGen, urls));
-  }
 });
 
 // ignoreVary: el servidor puede mandar "Vary: Origin" y los módulos JS/CSS se piden con cabecera Origin
@@ -123,7 +116,9 @@ const store = (cache, req, res) => void cache?.put(req, res).catch(() => {});
 
 async function cacheFirst(req, cacheName, version) {
   const cache = await openCache(cacheName);
-  const hit = await cached(cache, req, { ignoreVary: true });
+  // The map decoder can reject a truncated body even after HTTP 200.
+  const reload = req.cache === 'reload';
+  const hit = !reload && await cached(cache, req, { ignoreVary: true });
   if (hit) return hit;
   let net = req;
   if (version) {
@@ -131,18 +126,47 @@ async function cacheFirst(req, cacheName, version) {
     u.searchParams.set('v', version);
     net = u.href;
   }
-  const res = await fetch(net);
-  if (res.ok && res.status === 200) store(cache, req, res.clone());
+  const res = await fetch(net, reload ? { cache: 'reload' } : undefined);
+  if (res.status === 200 && cache) {
+    if (reload) {
+      // The renderer immediately requests the same URL after a repair.
+      await cache.put(req, res.clone()).catch(() => cache.delete(req, { ignoreVary: true }).catch(() => {}));
+    } else store(cache, req, res.clone());
+  }
   return res;
 }
 
-// el índice de los assets va siempre a la red (la caché solo sin conexión): si se pidió mientras se subía un
-// despliegue y se guardó uno viejo, con cacheFirst se quedaría atascado y el código nuevo no encontraría lo nuevo
+// Older workers could cache a truncated 200 response. Check existing entries
+// as well as new downloads, without making WASM a prerequisite for startup.
+async function collisionModule(req) {
+  if (!COLLISION_HASH) return Response.error();
+  const cache = await openCache(SHELL);
+  const hit = await cached(cache, req, { ignoreVary: true });
+  const valid = hit?.status === 200 && await matchesHash(hit, COLLISION_HASH).catch(() => false);
+  if (valid && req.cache !== 'reload') return hit;
+  if (hit && !valid) await cache.delete(req, { ignoreVary: true }).catch(() => {});
+  const url = new URL(req.url);
+  url.searchParams.set('v', SHELL);
+  // A forced refresh may fail offline. Only the current verified build is safe to reuse.
+  const response = await fetch(url.href, { cache: 'no-store' }).catch(() => null);
+  if (response?.status !== 200 || !await matchesHash(response, COLLISION_HASH).catch(() => false)) {
+    return valid ? hit : Response.error();
+  }
+  await cache?.put(req, response.clone()).catch(() => {});
+  return response;
+}
+
+// While another deployment installs, keep this worker's manifest paired with
+// its verified packs. An incomplete deployment must not poison offline reload.
+const MANIFEST_HASH = PRECACHE.find(([file]) => file === 'assets/manifest.json')?.[2];
 async function networkFirst(req, cacheName) {
   const cache = await openCache(cacheName);
   try {
     const res = await fetch(req, { cache: 'no-store' });
-    if (res.ok && res.status === 200) store(cache, req, res.clone());
+    if (res.status !== 200 || !await matchesHash(res, MANIFEST_HASH)) {
+      return (await cached(cache, req, { ignoreVary: true })) || res;
+    }
+    store(cache, req, res.clone());
     return res;
   } catch (err) {
     const hit = await cached(cache, req, { ignoreVary: true });
@@ -180,6 +204,10 @@ self.addEventListener('fetch', (e) => {
   }
   if (url.pathname === SCOPE.pathname + 'assets/manifest.json') {
     e.respondWith(networkFirst(req, ASSETS));
+    return;
+  }
+  if (url.pathname === SCOPE.pathname + COLLISION) {
+    e.respondWith(collisionModule(req));
     return;
   }
   if (url.pathname.startsWith(SCOPE.pathname + 'assets/')) {

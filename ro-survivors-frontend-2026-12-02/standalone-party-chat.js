@@ -3,7 +3,7 @@ import {createTownChatFeed,rememberTownChat,recentTownChat,nativeTownMessage} fr
 import {keepChatAboveKeyboard} from './standalone-chat-keyboard.js';
 
 // Native chrome, separate drafts and transports for public and private chat.
-export function createNativePartyChat({createChat,send,name,releaseKeys,formatEmote,configLoader,
+export function createNativePartyChat({createChat,send,name,releaseKeys,formatEmote,configLoader,privateOnly=false,
   root=document.getElementById('lobby-chat'),toggle=document.getElementById('chat-toggle'),hud=document.getElementById('hud')}){
   const placements=[root,toggle].map(node=>({node,parent:node.parentNode,next:node.nextSibling})),originalTop=root.style.top,originalHeight=toggle.style.getPropertyValue('--party-chat-height');
   const bars=['skillbar','runitems'].map(id=>document.getElementById(id)).filter(Boolean);
@@ -41,10 +41,10 @@ export function createNativePartyChat({createChat,send,name,releaseKeys,formatEm
   function refresh(){
     if(!chat||disposed)return;
     const online=channel==='party'?partyOnline:publicState==='online';
-    chat.input.disabled=!online;chat.emoteBtn.disabled=!online;chat.chBtn.disabled=false;
+    chat.input.disabled=!online;chat.emoteBtn.disabled=!online;chat.chBtn.disabled=privateOnly;
     chat.input.setAttribute('aria-label',channel==='party'?'隊伍聊天訊息':'南門公開聊天訊息');
     chat.input.placeholder=channel==='party'?(online?'輸入隊伍訊息…':'隊伍重新連線中…'):(online?'輸入南門訊息（公開）…':'南門聊天重新連線中…');
-    const value=channel==='general'?(online?'南門一般聊天 · 公開':publicState==='connecting'?'南門聊天連線中…':(partyOnline?'南門聊天暫時中斷；隊伍聊天仍可使用':'南門聊天重新連線中…')):(online?'':publicState==='online'?'隊伍重新連線中；可使用南門聊天':'隊伍重新連線中…');
+    const value=privateOnly?(partyOnline?'':'等待隊伍連線…'):channel==='general'?(online?'南門一般聊天 · 公開':publicState==='connecting'?'南門聊天連線中…':(partyOnline?'南門聊天暫時中斷；隊伍聊天仍可使用':'南門聊天重新連線中…')):(online?'':publicState==='online'?'隊伍重新連線中；可使用南門聊天':'隊伍重新連線中…');
     note.hidden=!value;if(note.textContent!==value)note.textContent=value;
   }
   chat=createChat({
@@ -67,7 +67,7 @@ export function createNativePartyChat({createChat,send,name,releaseKeys,formatEm
   // opens or the window resizes; in battle it belongs at the bottom.
   chat.placeBelowSign=()=>{};
   chat.setParty(true);chat.selectChannel('party');
-  root.insertBefore(note,chat.form);root.style.top='auto';root.lang='zh-Hant';root.setAttribute('aria-label','隊伍與南門組隊聊天');
+  root.insertBefore(note,chat.form);root.style.top='auto';root.lang='zh-Hant';root.setAttribute('aria-label',privateOnly?'私人隊伍聊天':'隊伍與南門組隊聊天');
   chat.log.setAttribute('role','log');chat.log.setAttribute('aria-live','polite');chat.log.setAttribute('aria-label','聊天紀錄');
   // Lift the chat and its toggle clear of the skill bar and run items only where
   // they share columns: beside a centred bar on desktop the chat stays at the bottom.
@@ -93,7 +93,7 @@ export function createNativePartyChat({createChat,send,name,releaseKeys,formatEm
   const releaseKeyboard=keepChatAboveKeyboard({root,input:chat.input});
   const feedAbort=new AbortController();
   let source=null;
-  const feedTask=createTownChatFeed({configLoader,signal:feedAbort.signal,
+  const feedTask=privateOnly?null:createTownChatFeed({configLoader,signal:feedAbort.signal,
     onSource(value){if(disposed)return;source=value;const ids=new Set(chat.history.map(message=>message.messageId));for(const message of recentTownChat(value))if(!ids.has(message.messageId))chat.history.push(nativeTownMessage(message));if(chat.currentChannel==='general'){chat.shownTab=null;chat.showChannel();}},
     onMessage(message){if(!disposed&&rememberTownChat(message))chat.push(nativeTownMessage(message));},
     onStatus(value){if(!disposed){publicState=value;refresh();}},

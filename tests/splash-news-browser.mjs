@@ -83,7 +83,8 @@ async function checkViewport(page, name, width, height) {
     assert.ok(box.logo.bottom < box.card.y && box.card.bottom < box.news.y, `${name}: mobile task order changed`);
     assert.equal(box.scroll, "auto");
   } else {
-    assert.ok(box.news.right < box.card.x && box.card.bottom <= height + 1, `${name}: landscape play window is clipped`);
+    assert.ok(box.logo.right < box.card.x && box.card.bottom <= box.news.y && box.card.bottom <= height + 1,
+      `${name}: landscape actions must clear the artwork and sit above the updates`);
     assert.equal(box.scroll, "auto");
   }
   assert.ok(box.footer.y >= Math.max(box.news.bottom, box.card.bottom), `${name}: the footer overlaps content`);

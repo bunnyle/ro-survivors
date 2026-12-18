@@ -1,0 +1,471 @@
+#sp-cloud, .sp-start-actions .cloud-sync-status {
+  grid-column: 1 / -1;
+}
+
+.cloud-sync-status {
+  align-self: center;
+  color: var(--ro-blue-3);
+  font-size: var(--fs-md);
+  line-height: 1.4;
+}
+
+.cloud-sync-status[data-error] {
+  color: #942b25;
+}
+
+#sp-account-tabs[hidden], #sp-guest-panel[hidden], .sp-account-pane[hidden], #sp-cloud[hidden],
+#save-cloud[hidden], #save-friends[hidden], #splash.sp-maint-on .sp-account-pane {
+  display: none;
+}
+
+.cloud-save-enabled :is(#splash .sp-tabs:not(#sp-account-tabs), #splash [data-sp-pane]:not(#sp-guest-panel), #pb-register, [data-legacy-account-copy]) {
+  display: none;
+}
+
+#sp-cloud-identity {
+  color: var(--ro-blue-3);
+  font-size: var(--fs-md);
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+#sp-account-tabs button {
+  min-height: 44px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+#sp-account-tabs button:focus-visible {
+  outline: 2px solid var(--ro-blue-2);
+  outline-offset: -2px;
+}
+
+.sp-account-pane > .ro-body {
+  padding: 0;
+  overflow: visible;
+  scrollbar-gutter: auto;
+  line-height: 1.5;
+}
+
+@media (max-width: 1000px) and (min-height: 561px) {
+  #splash .sp-card:has(.sp-account-pane:not([hidden])) {
+    max-height: calc(100dvh - 80px);
+  }
+}
+
+:is(#cloud-save, #cloud-device, #game-friends) {
+  width: min(440px, calc(100% - 24px));
+  max-height: calc(100% - 24px);
+  padding: 0;
+  color: var(--ro-text);
+  font-size: var(--fs-lg);
+}
+
+:is(#cloud-save, #cloud-device, #game-friends)[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+:is(#cloud-save, #cloud-device, #game-friends)::backdrop {
+  background: rgb(12 20 44 / 62%);
+}
+
+:is(#cloud-save, #cloud-device, #game-friends) > .ro-title {
+  flex: none;
+  margin: 0;
+  background: linear-gradient(#3c5d9b, #2a4483);
+}
+
+:is(#cloud-save, #cloud-device, #game-friends, .sp-account-pane) .ro-btn.primary {
+  background: linear-gradient(#4767a9, #304c90);
+}
+
+:is(#cloud-save, #cloud-device, #game-friends) > .ro-body {
+  overflow: auto;
+  overflow-wrap: anywhere;
+  padding: 16px;
+  line-height: 1.5;
+}
+
+:is(#cloud-save, #cloud-device, #game-friends) p {
+  margin: 0 0 10px;
+}
+
+:is(#cloud-save, #cloud-device, #game-friends, .sp-account-pane) p:empty {
+  margin: 0;
+}
+
+:is(#cloud-save, #cloud-device, #game-friends, .sp-account-pane) form:not([hidden]), .cloud-account-actions {
+  display: grid;
+  gap: 10px;
+}
+
+.cloud-account-actions {
+  display: flex;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.cloud-account-actions .ro-btn {
+  margin: 0;
+}
+
+:is(#cloud-save, #cloud-device, #game-friends, .sp-account-pane) label {
+  display: grid;
+  gap: 4px;
+}
+
+:is(#cloud-save, #cloud-device, #game-friends, .sp-account-pane) input:not([type="checkbox"]) {
+  width: 100%;
+  padding: 8px 10px;
+  color: var(--ro-text);
+  background: white;
+  border: 1px solid var(--ro-border);
+  border-radius: 6px;
+  font: inherit;
+  font-size: max(16px, 1em);
+  user-select: text;
+}
+
+:is(#cloud-save, #cloud-device, #game-friends, .sp-account-pane) :is(input, button) {
+  min-height: 44px;
+}
+
+:is(#cloud-save, #cloud-device, #game-friends, .sp-account-pane) :is(input, button, a):focus-visible {
+  outline: 2px solid var(--ro-blue-2);
+  outline-offset: 2px;
+}
+
+.cloud-login-options {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0 12px;
+  font-size: max(12px, var(--fs-md));
+}
+
+#cloud-save-login .cloud-login-options label {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 44px;
+  cursor: pointer;
+}
+
+#cloud-save-login .cloud-login-options input {
+  width: 17px;
+  height: 17px;
+  min-height: 0;
+  margin: 0;
+  accent-color: var(--ro-blue-3);
+  cursor: pointer;
+}
+
+#cloud-save-login .cloud-login-options button {
+  margin: 0 0 0 auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: var(--ro-blue-3);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+#cloud-save-login .cloud-login-options button:hover {
+  text-decoration-thickness: 2px;
+}
+
+.sp-account-pane:has(.cloud-login-options) #cloud-save-actions .primary {
+  flex: 1;
+  font-size: var(--fs-lg);
+}
+
+#cloud-save-actions.cloud-signed-in-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 8px;
+}
+
+#cloud-save-actions.cloud-signed-in-actions .ro-btn {
+  min-width: 0;
+  padding-inline: 8px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+#cloud-save-actions.cloud-signed-in-actions .ro-btn:nth-child(-n+2) {
+  font-size: var(--fs-lg);
+}
+
+.sp-account-pane :is(#cloud-save-status, #cloud-save-download):empty {
+  display: none;
+}
+
+.sp-account-pane:has(.cloud-signed-in-actions) :is(#cloud-save-content > p, #cloud-save-status) {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+@media (max-height: 560px) {
+  .sp-card:has(.cloud-login-options) > .ro-body {
+    gap: 4px;
+    padding-block: 6px;
+  }
+
+  .sp-account-pane:has(.cloud-login-options) {
+    gap: 0;
+  }
+
+  .sp-account-pane #cloud-save-login:has(.cloud-login-options) {
+    gap: 4px;
+  }
+
+  .sp-account-pane #cloud-save-login:has(.cloud-login-options) > label {
+    grid-template-columns: 30% minmax(0, 1fr);
+    align-items: center;
+  }
+}
+
+#cloud-save > .ro-body #cloud-save-status:not(:empty) {
+  margin-top: 12px;
+}
+
+#cloud-save-status[data-error] {
+  color: #942b25;
+}
+
+#cloud-save-status.cloud-registered {
+  order: -1;
+  margin: 0;
+  font-weight: 700;
+}
+
+#cloud-save-actions button[hidden] {
+  display: none;
+}
+
+#cloud-save-actions .cloud-mail-action {
+  font-variant-numeric: tabular-nums;
+  white-space: normal;
+}
+
+#cloud-save-actions .cloud-mail-action:disabled {
+  color: #4d5f80;
+  opacity: 1;
+  cursor: not-allowed;
+}
+
+#cloud-save-actions:has(.cloud-resend) {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  width: 100%;
+}
+
+#cloud-save-actions:has(.cloud-resend) .ro-btn,
+#cloud-save-actions:has(.cloud-mail-action:disabled) .ro-btn {
+  min-width: 0;
+  padding-inline: 6px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  font-size: max(12px, var(--fs-md));
+}
+
+#cloud-save-actions:has(.cloud-resend) .primary:nth-child(odd) {
+  grid-column: 1 / -1;
+}
+
+#cloud-save-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+#cloud-save-actions button {
+  margin: 0;
+}
+
+body:not(.ro-game-friends-enabled) #town-friends {
+  display: none;
+}
+
+#game-friends form:not([hidden]) {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+}
+
+#game-friends form > label {
+  grid-column: 1 / -1;
+}
+
+#game-friends #friends-lookup,
+#game-friends li:not(.fr-row) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+
+#game-friends #friends-lookup:not(:empty) {
+  margin: 8px 0;
+}
+
+#game-friends #friends-lookup > b,
+#game-friends li > b {
+  flex: 1 1 12ch;
+  min-width: 0;
+}
+
+#friends-lists > .ro-btn {
+  width: 100%;
+  margin: 0;
+  font-size: inherit;
+}
+
+#game-friends input {
+  min-width: 0;
+}
+
+#game-friends h3 {
+  margin: 12px 0 4px;
+  font-size: var(--fs-md);
+}
+
+#game-friends ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+#game-friends li {
+  border-bottom: 1px solid var(--ro-line);
+  padding: 4px 0;
+}
+
+#game-friends .fr-row {
+  display: grid;
+  grid-template-columns: auto minmax(0,1fr) auto;
+  padding: 6px 8px;
+  margin-bottom: 5px;
+  gap: 0 8px;
+  white-space: normal;
+}
+
+#game-friends .fr-row > .fr-dot {
+  grid-row: 1;
+}
+
+#game-friends .fr-row > b {
+  grid-area: 1 / 2;
+}
+
+#game-friends .fr-where {
+  grid-area: 2 / 2;
+  overflow-wrap: anywhere;
+}
+
+#game-friends .fr-acts {
+  grid-column: 1 / -1;
+  margin: 6px 0 0;
+  flex-wrap: wrap;
+}
+
+#game-friends .fr-acts button {
+  flex: 1 auto;
+  white-space: normal;
+}
+
+#game-friends #town-party-invitation {
+  position: static;
+  width: 100%;
+  margin-bottom: 10px;
+}
+
+#game-friends .fr-remove {
+  grid-area: 1 / 3 / 3 / 4;
+  padding: 0;
+  width: 44px;
+  margin: 0;
+  font-size: 22px;
+  color: var(--ro-muted);
+}
+
+#game-friends #friend-chat:not([hidden]) {
+  grid-template-columns: minmax(0,1fr) auto auto;
+  gap: 6px;
+  padding: 8px;
+  border-radius: 8px;
+  background: var(--ro-panel-2);
+}
+
+#friend-chat [role="log"] {
+  grid-column: 1/-1;
+  max-height: min(20dvh,140px);
+  overflow: auto;
+  font-size: var(--fs-sm);
+}
+
+#friend-notice:not([hidden]) {
+  position: fixed;
+  top: max(12px,env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 10000;
+  max-width: calc(100vw - 24px);
+  min-height: 44px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+[data-friend-unread]::after {
+  content: "";
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-left: 4px;
+  border-radius: 50%;
+  background: #ba2828;
+  border: 1px solid white;
+}
+
+#game-friends #friends-status[data-error] {
+  color: #942b25;
+}
+
+.cloud-history-list {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cloud-history-list li {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--ro-line);
+  padding-bottom: 6px;
+}
+
+.cloud-history-list time {
+  font-variant-numeric: tabular-nums;
+}
+
+#cloud-device .btn-row {
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+#cloud-device .btn-row .ro-btn {
+  margin: 0;
+  white-space: normal;
+}
+
+#cloud-device .btn-row [hidden] {
+  display: none;
+}

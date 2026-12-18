@@ -1,3 +1,5 @@
+import { addGearDrops } from "./extensions/gear.js";
+
 // Native Orc Village residents. Orc Baby and Orc Archer take over the combat
 // budget of the Kobold and Goblin/Kobold Archer roles they replace, so the
 // stage's difficulty curve is unchanged.
@@ -22,11 +24,7 @@ export const ORC_VILLAGE_MOB_LEVELS = Object.freeze({
 export const ORC_VILLAGE_GEAR_SOURCES = Object.freeze({ orc_baby: "kobold_3", orc_archer: "goblin_archer" });
 
 export function registerOrcVillageGearDrops(table) {
-  for (const [id, source] of Object.entries(ORC_VILLAGE_GEAR_SOURCES)) {
-    if (Object.hasOwn(table, id)) continue;
-    if (!Array.isArray(table[source])) throw new TypeError(`Missing Orc Village gear source: ${source}`);
-    table[id] = table[source].map(entry => ({ ...entry }));
-  }
+  addGearDrops(table, ORC_VILLAGE_GEAR_SOURCES);
 }
 
 // Only monsters that live in the original gef_fild10 / Orc Dungeon.

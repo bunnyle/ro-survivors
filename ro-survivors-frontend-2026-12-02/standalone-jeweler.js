@@ -109,13 +109,13 @@ export function createStandaloneJeweler({
   };
 
   return {
-    craft(spec) {
+    craft(spec, characterId) {
       return transact((stash, loose) => {
         if (typeof spec !== "string") fail("invalid");
         const recipe = checkedJewel(`${spec}.0`);
         // The save parser also accepts retired gems. Only current recipes may
         // be crafted; legacy jewels can still be broken into dust.
-        if (!canCraftJewel(recipe)) fail("invalid");
+        if (!canCraftJewel(recipe, characterId)) fail("invalid");
         const dust = checkedAmount(stash.dust ?? 0);
         const kafra = checkedAmount(stash.kafra ?? 0);
         if (dust < craftDust || kafra < craftKafra) fail("missing");

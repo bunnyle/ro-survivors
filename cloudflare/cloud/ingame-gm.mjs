@@ -5,7 +5,7 @@
 //
 // The tools change cloud saves, never the browser directly: the server writes
 // a new save "by gm", and the game swaps it in on the character screen at its
-// next sync (cloud-save.js). Open maps and Hide are switches kept on the server
+// next sync (fork-cloud-save.js). Open maps and Hide are switches kept on the server
 // and read by the GM's own game through /cloud/api/me.
 import ITEMS from "./gm-items.json";
 import { CHARACTERS_KEY, MAX_SAVE_BYTES, fail, json, readJson, summarize } from "./common.mjs";

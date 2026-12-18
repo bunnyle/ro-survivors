@@ -74,6 +74,8 @@ try {
   assert.equal(await page.locator("#go-title").textContent(), "你死了");
   assert.equal((await revive.textContent()).trim(), "👼 復活 · 750 卡普拉點數");
   assert.equal(await revive.isEnabled(), true);
+  await page.keyboard.press("Space");
+  assert.equal(await revive.isVisible(), true, "Space must not decline the revive offer");
   assert.match(await page.locator(".go-revive-note").textContent(), /擁有 1,000 卡普拉點數/);
   assert.equal((await restart.textContent()).trim(), "結算");
   assert.equal(await page.locator("#go-stats .go-exp").count(), 0, "EXP is not shown before settling");

@@ -341,6 +341,67 @@ export async function auditAdvancedSkills(api, expected) {
           require(game.hp<10000,'Enemy did not resume attacking after hiding ended');
         });
       }
+      if(id==='advanced_overthrust_max') {
+        const prepareForge=()=>{
+          reset(id);
+          game.loadout=api.loadout({...hero,spec:1,secondarySpec:2,talents:{
+            'blacksmith.1.s1':1,'blacksmith.1.s1b1':3,'blacksmith.1.s1b2':3,
+            'blacksmith.1.s1b3':2,'blacksmith.1.s1bf':1,
+            'advanced_shatter.mastery':1,'advanced_overthrust_max.mastery':5,
+          }});
+          game.recomputeStats();
+          game.stats.critMult=1; // The right path also grants crit. Isolate its damage bonus.
+          game.addWeapon('weapon_perfection');game.addWeapon('advanced_shatter');
+          return game.weapons.find(w=>w.id==='weapon_perfection');
+        };
+        const cast=w=>{
+          // fire() alone skips the on-cast talents, including War Forge.
+          w.timer=0;w.update(.001,game);
+          require(w.casts===1,'Could not auto-cast '+w.id);
+        };
+        const active=skill=>game.activeBuffs().find(buff=>buff.skill===skill);
+        const left=skill=>active(skill)?.left??0;
+        check('無視體型攻擊的主效果持續 14 秒，右側天賦在第 8 秒獨立結束',()=>{
+          const wp=prepareForge(),before=probe();
+          cast(wp);
+          close(left(wp.id),14,'Right path shortened Weapon Perfection');
+          const tooltip=active(wp.id).text;
+          require(tooltip.includes('12%')&&tooltip.includes('15%'),'Missing main or talent damage in tooltip');
+          close(game.buffValue('crit'),.06,'Missing right path crit');
+          close(game.buffValue('speed'),.08,'Missing right path speed');
+          close(probe(),before*1.15,'Wrong War Forge damage',2);
+          game.time+=8;
+          close(game.buffValue('crit'),0,'Crit persisted');
+          close(game.buffValue('speed'),0,'Speed persisted');
+          close(left(wp.id),6,'Base timer disappeared with War Forge');
+          require(!active(wp.id).text.includes('15%'),'Expired War Forge still shown in tooltip');
+          close(probe(),before*1.12,'War Forge removed base damage',2);
+          game.time+=6;
+          close(left(wp.id),0,'Base timer persisted');
+          close(probe(),before,'Base damage persisted');
+        });
+        check('無視體型攻擊與凶砍最大值的延長各自生效，不受施放順序或野蠻凶砍影響',()=>{
+          for(const maxFirst of [true,false]){
+            const wp=prepareForge(),before=probe();
+            wp.applyUpgrade({aspect:'duration',amount:.25,rarity:0});
+            for(const w of maxFirst?[weapon,wp]:[wp,weapon])cast(w);
+            cast(game.weapons.find(w=>w.id==='advanced_shatter'));
+            close(left(wp.id),17.5,'Wrong upgraded Weapon Perfection timer');
+            close(left(id),10.5,'Wrong mastered Maximum Overthrust timer');
+            close(probe(),before*1.3,'Wrong overlapping damage',2);
+            game.time+=8;
+            close(left(wp.id),9.5,'Upgrade lost after War Forge');
+            close(left(id),2.5,'Mastery lost after War Forge');
+            close(probe(),before*1.3,'Maximum Overthrust ended early',2);
+            game.time+=2.5;
+            close(left(id),0,'Mastery persisted');
+            close(probe(),before*1.12,'Weapon Perfection lost after Maximum Overthrust',2);
+            game.time+=7;
+            close(left(wp.id),0,'Upgrade persisted');
+            close(probe(),before,'Damage persisted after all effects expired');
+          }
+        });
+      }
       if(spec.lowHp||spec.minHp)check('HP 觸發門檻',()=>{
         reset(id);game.hp=(spec.lowHp??spec.minHp)*10000;
         require(!weapon.fire(game),'Skill fired exactly at forbidden HP threshold');

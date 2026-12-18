@@ -6,6 +6,8 @@ runs:
     - name: Install test dependencies
       shell: bash
       run: npm ci
+    - name: Verify Rust collision kernel and shipped WASM
+      uses: ./.github/actions/verify-collision
     - name: Install full-test solver dependencies
       shell: bash
       run: python3 -m pip install -r tests/requirements.txt
@@ -18,6 +20,12 @@ runs:
     - name: Install Chromium and its system dependencies
       shell: bash
       run: npx playwright install --with-deps chromium
+    - name: Verify startup budgets and the local extension API
+      shell: bash
+      run: npm run test:startup
+    - name: Compare WASM and fallback battle state in Chromium
+      shell: bash
+      run: node tests/collision-browser.mjs
     - name: Verify title-screen release preview
       shell: bash
       run: npm run test:splash
@@ -27,6 +35,9 @@ runs:
     - name: Run standalone browser tests
       shell: bash
       run: npm run test:browser
+    - name: Verify standalone Kafra presets
+      shell: bash
+      run: npm run test:presets
     - name: Run Glast Heim story browser tests
       shell: bash
       run: node tests/glast-heim-story-browser.mjs
@@ -36,6 +47,54 @@ runs:
     - name: Run three-player party browser tests
       shell: bash
       run: node tests/standalone-party-browser.mjs --direct-invites
+    - name: Run Ant Nest practice browser tests
+      shell: bash
+      run: node tests/ant-hell-browser.mjs
+    - name: Run world boss browser tests
+      shell: bash
+      run: node tests/world-boss-browser.mjs
+    - name: Run world boss party browser tests
+      shell: bash
+      run: node tests/world-boss-party-browser.mjs
+    - name: Run four-player PvP and preparation browser tests
+      shell: bash
+      run: node tests/standalone-pvp-browser.mjs
+    - name: Run one-player-per-team PvP browser tests
+      shell: bash
+      run: node tests/standalone-pvp-browser.mjs --duel
+    - name: Verify ten-second shared PvP chests and native gold costs
+      shell: bash
+      run: node tests/standalone-pvp-timed-chests-browser.mjs
+    - name: Run character equipment PvP browser tests
+      shell: bash
+      run: node tests/standalone-pvp-character-browser.mjs
+    - name: Run character equipment duel browser tests
+      shell: bash
+      run: node tests/standalone-pvp-character-browser.mjs --duel
+    - name: Run premade PvP quick matchmaking browser tests
+      shell: bash
+      run: node tests/standalone-pvp-character-browser.mjs --quick --premade
+    - name: Run named two-party PvP challenge and skill chest browser tests
+      shell: bash
+      run: node tests/standalone-pvp-challenge-browser.mjs
+    - name: Run named PvP duel and skill chest browser tests
+      shell: bash
+      run: node tests/standalone-pvp-challenge-browser.mjs --duel
+    - name: Verify accepted 1v1 challenges survive a lost encrypted receipt
+      shell: bash
+      run: node tests/standalone-pvp-challenge-browser.mjs --duel --lost-receipt --invite-only
+    - name: Verify direct duel entries stay hidden
+      shell: bash
+      run: node tests/standalone-duel-browser.mjs --entry-hidden
+    - name: Run direct 1v1 duel draft and combat browser tests
+      shell: bash
+      run: node tests/standalone-duel-browser.mjs --invite
+    - name: Verify native duel shields, reflection and healing
+      shell: bash
+      run: node tests/standalone-duel-browser.mjs --combat-fast
+    - name: Run cross-scene PvP build configuration browser tests
+      shell: bash
+      run: node tests/standalone-pvp-browser.mjs --build-only
     - name: Run south-gate expedition captain browser tests
       shell: bash
       run: npm run test:captain

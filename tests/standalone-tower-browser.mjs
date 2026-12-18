@@ -51,6 +51,11 @@ try{
   page.on("request",r=>{if(/\/api\/(?:endless|ladder)/.test(r.url()))requests.push(r.url());});
   const main=await readFile(new URL("../ro-survivors-frontend-2026-12-02/build/main-B5fPZH1M.js",import.meta.url),"utf8");
   await page.route("**/build/main-B5fPZH1M.js",r=>r.fulfill({contentType:"text/javascript",body:main+hook}));
+  await page.route("**/extensions/local.js",r=>r.fulfill({contentType:"text/javascript",body:`
+    export const localExtensions = [{ id: "tower-test", apiVersion: 1, hooks: {
+      battle({ stage, resumed }) { window.towerEntry = { stage, resumed }; }
+    }}];
+  `}));
   const ready=async()=>{
     await page.waitForFunction(()=>window.__towerTest&&!document.querySelector('#sp-play').disabled,undefined,{timeout:120000});
     await page.evaluate(()=>window.__towerTest.ready());
@@ -85,6 +90,7 @@ try{
   await page.locator('#tk-nav [data-tab="tower"]').click();await page.locator('#tk-new').click();
   if(await page.locator('#npc-dialog').isVisible())await page.locator('#npc-options button').first().click();
   await worldReady();
+  assert.deepEqual(await page.evaluate(()=>window.towerEntry), { stage: "endless", resumed: false });
   report.scoreCheckpoint=await page.evaluate(()=>{
     const t=window.__towerTest,w=t.world();
     // Wait at the initial choice to produce a nonzero replay cut without
@@ -97,20 +103,53 @@ try{
     return {run:current.standaloneTower.session.run,cut:w.endless.resumeTick(),ticks:w.ticks,seed:w.seed,frozenStr,earned:current.endless.earned};
   });
   assert.ok(report.scoreCheckpoint.cut>=100);
+  const minimap = page.locator('#minimap-toggle');
+  assert.equal(await minimap.getAttribute('aria-expanded'),'true');
+  await minimap.click();
+  assert.equal(await page.locator('#minimap canvas').isVisible(),false);
+  assert.equal(await page.evaluate(()=>localStorage.getItem('ro-survivors:battle-minimap-open')),null,
+    'Folding the tower minimap leaves the regular minimap alone');
   await page.evaluate(()=>window.__towerTest.suspend());
   await page.locator('#npc-options button').last().click();
-  await page.evaluate(()=>{const t=window.__towerTest;t.show();});
-  await page.locator('#tk-continue').waitFor({state:'visible'});await page.locator('#tk-continue').click();
+  // Use a cold scene for each dependency, preserving the same saved run.
+  for (const [file, status] of [
+    ["maps/endless/map.json", 503], ["maps/endless/walk.bin", 503],
+    ["maps/endless/walk.bin", 200], ["sprites/lunatic.png", 503],
+  ]) {
+    await page.reload({waitUntil:"domcontentloaded"});
+    await ready();
+    let failed = false;
+    await page.route("**/assets/" + file, route => {
+      failed = true;
+      return route.fulfill({status,body:"offline"});
+    }, {times:1});
+    await page.evaluate(()=>window.__towerTest.show());
+    await page.locator('#tk-continue').click();
+    await page.locator('#npc-dialog:not(.hidden) #npc-options button.primary').waitFor();
+    assert.ok(failed, file);
+    assert.equal(await page.locator('#loading').isVisible(), false);
+    assert.equal(await page.evaluate(()=>window.__towerTest.store.info('tower-browser').suspended?.run), report.scoreCheckpoint.run);
+    assert.equal(await page.evaluate(()=>!!window.__towerTest.world()), false);
+  }
+  await page.locator('#npc-options button.primary').click();
   await worldReady();
+  assert.ok(await page.evaluate(()=>window.__towerTest.scene().sheetInfo("lunatic").loaded));
   await page.waitForFunction(()=>window.__towerTest.world()?.replayMoves===null);
+  assert.equal(await minimap.getAttribute('aria-expanded'),'false','Tower resume keeps the minimap folded');
   report.resumed=await page.evaluate(()=>{
     const t=window.__towerTest,w=t.world();return {seed:w.seed,str:t.character().stats.str,ticks:w.ticks,earned:t.st('tower-browser').endless.earned,checkpoint:t.st('tower-browser').standaloneTower.session.checkpoint.ticks};
   });
   assert.equal(report.resumed.seed,report.scoreCheckpoint.seed);
+  assert.deepEqual(await page.evaluate(()=>window.towerEntry), { stage: "endless", resumed: true });
   assert.equal(report.resumed.str,report.scoreCheckpoint.frozenStr);
   assert.equal(report.resumed.ticks,report.scoreCheckpoint.cut);
   assert.equal(report.resumed.checkpoint,report.scoreCheckpoint.cut);
   assert.equal(report.resumed.earned,report.scoreCheckpoint.earned);
+  // Finish the restored skill choice and resume play before tapping the HUD.
+  await page.evaluate(()=>window.__towerTest.choose());
+  await page.locator('#btn-resume').click();
+  await minimap.click();
+  assert.equal(await page.locator('#minimap canvas').isVisible(),true);
   await page.evaluate(()=>{const t=window.__towerTest;t.settle(false,true);t.close();t.hideOver();});
   assert.equal(await page.evaluate(()=>window.__towerTest.store.info('tower-browser').suspended),null);
 

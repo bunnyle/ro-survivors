@@ -1,0 +1,200 @@
+/* Use the native inventory chips, item cells and palette. */
+.gear-skills [hidden] { display: none !important; }
+.gear-skills .inv-skill-row { position: relative; margin: 0 0 8px; }
+.gear-skills .inv-skill-picker {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 94px;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.gear-skills .inv-skill-picker::after {
+  content: "";
+  margin-left: auto;
+  border: 4px solid transparent;
+  border-bottom: 0;
+  border-top: 5px solid currentColor;
+}
+.gear-skills .inv-skill-picker[aria-expanded=true]::after { transform: rotate(180deg); }
+.gear-skills .inv-skill-clear { padding: 1px 6px; font-size: 15px; }
+.gear-skills .inv-skill-count {
+  margin-left: auto;
+  color: #5a6a92;
+  font-size: var(--fs-sm);
+  font-weight: 800;
+}
+:is(.gear-skills, #cp-inventory) .inv-skill-icon {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  image-rendering: pixelated;
+}
+.gear-skills .inv-skill-picker .inv-skill-icon { width: 15px; height: 15px; }
+.gear-skills .inv-skill-menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  z-index: 6;
+  width: min(100%, 310px);
+  background: white;
+  border: 1px solid var(--ro-border);
+  border-radius: 10px;
+  overflow: hidden;
+  box-shadow: 0 4px 12px #11255338;
+  scroll-margin-block: 8px;
+}
+.gear-skills .inv-skill-searchbar,
+.gear-skills .inv-skill-choices {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px;
+}
+.gear-skills .inv-skill-searchbar { background: var(--ro-panel-2); }
+.gear-skills .inv-skill-search {
+  min-width: 0;
+  flex: 1;
+  font: inherit;
+  color: var(--ro-text);
+  background: white;
+  padding: 5px 8px;
+  border: 1px solid var(--ro-slot-border);
+  border-radius: 7px;
+  user-select: text;
+  -webkit-user-select: text;
+}
+.gear-skills .inv-skill-choices { flex-wrap: wrap; }
+.gear-skills .inv-skill-choices button { flex: 1 1 auto; white-space: normal; padding-inline: 4px; }
+.gear-skills small { margin-left: 5px; font-size: var(--fs-xs); }
+.gear-skills .inv-skill-list {
+  max-height: min(260px, 40dvh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  scrollbar-width: thin;
+}
+.gear-skills summary {
+  padding: 6px 10px;
+  color: var(--ro-blue-3);
+  background: var(--ro-panel-2);
+  border-top: 1px solid var(--ro-line);
+  cursor: pointer;
+  font-weight: 800;
+}
+.gear-skills summary small { float: right; }
+.gear-skills .inv-skill-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  padding: 4px;
+  gap: 2px;
+}
+.gear-skills .inv-skill-option {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  min-width: 0;
+  min-height: 30px;
+  padding: 4px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  color: var(--ro-text);
+  background: white;
+  font: inherit;
+  font-size: var(--fs-sm);
+  overflow-wrap: anywhere;
+  text-align: left;
+  cursor: pointer;
+}
+.gear-skills .inv-skill-option small { margin-left: auto; color: #5a6a92; }
+.gear-skills .inv-skill-option:is(:hover, .active) {
+  border-color: var(--ro-blue-1);
+  background: var(--ro-panel-2);
+}
+#cp-inventory.inv-grouped { display: block; }
+#cp-inventory .inv-skill-section + .inv-skill-section { margin-top: 10px; }
+#cp-inventory .inv-skill-heading {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 7px;
+  color: var(--ro-blue-2);
+  font-size: var(--fs-md);
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+#cp-inventory .inv-skill-heading small, #cp-inventory .inv-skill-job {
+  color: #5a6a92;
+  font-size: var(--fs-sm);
+  font-weight: 700;
+}
+#cp-inventory .inv-skill-heading span { margin-left: auto; font-size: var(--fs-sm); }
+#cp-inventory .inv-skill-own::before {
+  content: "";
+  display: inline-block;
+  margin-right: 6px;
+  width: 6px;
+  height: 6px;
+  vertical-align: 1px;
+  background: var(--ro-blue-1);
+  transform: rotate(45deg);
+}
+#cp-inventory .inv-skill-section .item-grid { row-gap: 6px; }
+#cp-inventory .inv-skill-pct {
+  position: absolute;
+  bottom: 0;
+  right: 0;
+  border-radius: 4px;
+  padding-inline: 2px;
+  background: #243963ed;
+  color: white;
+  font-size: var(--fs-xs);
+  font-weight: 900;
+  line-height: 1.3;
+  pointer-events: none;
+}
+#cp-inventory .item-cell:has(.inv-skill-pct) > img { transform: translateY(-4px); }
+@media (pointer: coarse) {
+  .gear-skills .inv-skill-search { font-size: 16px; }
+  .gear-skills :is(button, select, summary) { min-height: 36px; }
+  .gear-skills .inv-skill-clear { min-width: 36px; }
+}
+
+.gear-skills :focus-visible {
+  outline: 2px solid var(--ro-blue-2);
+  outline-offset: -2px;
+}
+.gear-skills .inv-skill-excluded:not(:empty) {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  flex-basis: 100%;
+  gap: 4px;
+  color: var(--ro-text);
+  font-size: var(--fs-sm);
+  font-weight: 700;
+}
+.gear-skills .inv-skill-excluded button {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+#smith-list .cand-info small:has(.skill-bonus) {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+#smith .skill-bonus {
+  color: var(--ro-blue-2);
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+#smith .skill-bonus > span {
+  display: inline-block;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+#smith .ref-gain {
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  overflow-wrap: anywhere;
+}

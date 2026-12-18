@@ -44,6 +44,7 @@ function resolveAutoDeity(game, adapters) {
 // Reuse the current offer, including rerolls, and leave incompatible chest
 // replacements in the player's hands.
 export function resolveBattleAutoChoice(game, kind, adapters) {
+  if (game.standaloneParty?.room?.pvpRules === "duel") return false;
   if (kind === "autoDeity") return resolveAutoDeity(game, adapters);
   if (game.state !== "levelup") return false;
   if (kind === "autoPick" && game.autoPick && game.pendingLevelUps > 0 && game.hand?.level?.length) {
@@ -71,13 +72,49 @@ export function canSimplifyBattleDrop(drop) {
 }
 
 export function battleControlKeys(game) {
-  return game.standaloneParty ? ["autoPick", "autoChest", "autoDeity"] : ["speed", "compact", "autoPick", "autoChest", "autoDeity"];
+  // Party runs and world boss runs keep a fixed speed: no speed button.
+  if (game.standaloneParty?.room?.pvpRules === "duel") return [];
+  return game.standaloneParty || game.script?.worldRun || game.script?.guildWar ? ["autoPick", "autoChest", "autoDeity"] : ["speed", "compact", "autoPick", "autoChest", "autoDeity"];
+}
+
+// The tower has a minimap even though it doesn't use the battle shortcuts.
+export function mountMinimapToggle(root, endless, text) {
+  const key = endless ? "ro-survivors:tower-minimap-open" : "ro-survivors:battle-minimap-open";
+  const button = root.querySelector("#minimap-toggle");
+  const body = root.querySelector("#minimap-body");
+  const events = new AbortController();
+  const options = { signal: events.signal };
+
+  function setOpen(open) {
+    body.hidden = !open;
+    button.setAttribute("aria-expanded", String(open));
+    button.title = open
+      ? text("Ocultar minimapa", "Close minimap", "關閉小地圖", "Ocultar minimapa", "ミニマップを閉じる")
+      : text("Mostrar minimapa", "Open minimap", "開啟小地圖", "Mostrar minimapa", "ミニマップを開く");
+    button.setAttribute("aria-label", button.title);
+  }
+  let open = true;
+  try { open = localStorage.getItem(key) !== "0"; } catch { /* Storage unavailable. */ }
+  setOpen(open);
+  window.addEventListener("ro-lang", () => setOpen(!body.hidden), options);
+  button.addEventListener("click", event => {
+    event.stopPropagation();
+    setOpen(body.hidden);
+    try { localStorage.setItem(key, body.hidden ? "0" : "1"); } catch { /* Current battle only. */ }
+  }, options);
+  for (const type of ["pointerdown", "pointerup", "dblclick"]) {
+    button.addEventListener(type, event => event.stopPropagation(), options);
+  }
+  button.addEventListener("keydown", event => {
+    if (event.key === " " || event.key === "Enter") event.stopPropagation();
+  }, options);
+  return { get collapsed() { return body.hidden; }, destroy() { events.abort(); } };
 }
 
 export function mountBattleControls({ game, enabled, text, getSpeed, setSpeed,
   pickLevel, pickChest, closePicker, checkpoint, dropName, toast,
   root = document.getElementById("battle-controls"), storage }) {
-  if (!root || !enabled || game.endless || game.isStory || game.coop && !game.standaloneParty) return null;
+  if (!root || !enabled || game.standaloneParty?.room?.pvpRules === "duel" || game.endless || game.isStory || game.coop && !game.standaloneParty) return null;
   // The auto group starts open on desktop and collapsed on phones (touch or narrow screens),
   // where it would cover the battle; the player's last choice is remembered either way.
   let compact = false, settingsStorage;

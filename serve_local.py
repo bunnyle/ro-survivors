@@ -2,9 +2,12 @@
 
 import argparse
 import errno
+import gzip
+import re
 import importlib.util
 import json
-from functools import partial
+from functools import lru_cache, partial
+from io import BytesIO
 from hashlib import sha256
 from http.client import HTTPConnection, HTTPException
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -24,7 +27,7 @@ HEALTH_PATH = "/__offline__/health"
 SERVER_ID = ("ro-survivors-offline-v1:" + sha256(str(GAME_ROOT).encode("utf-8")).hexdigest()).encode("ascii")
 CSP = (
     "default-src 'self'; "
-    "connect-src 'self' https://supabase.xaidating.com wss://supabase.xaidating.com; "
+    "connect-src 'self' data: https://supabase.xaidating.com wss://supabase.xaidating.com; "
     "script-src 'self' 'unsafe-inline' 'unsafe-eval' blob:; "
     "style-src 'self' 'unsafe-inline'; "
     "img-src 'self' data: blob:; "
@@ -72,6 +75,13 @@ class OfflineServer(ThreadingHTTPServer):
             super().handle_error(request, client_address)
 
 
+@lru_cache(maxsize=32)
+def compressed_body(path, mtime_ns, size):
+    # mtime and length invalidate the cached representation after edits.
+    body = gzip.compress(path.read_bytes(), compresslevel=4, mtime=0)
+    return body, '"' + sha256(body).hexdigest() + '"'
+
+
 class OfflineHandler(SimpleHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
 
@@ -99,9 +109,37 @@ class OfflineHandler(SimpleHTTPRequestHandler):
             websocket = origin.replace("https://", "wss://", 1).replace("http://", "ws://", 1)
             policy = policy.replace("connect-src 'self'", f"connect-src 'self' {origin} {websocket}", 1)
         self.send_header("Content-Security-Policy", policy)
+        self.send_header("Vary", "Accept-Encoding")
         self.send_header("X-DNS-Prefetch-Control", "off")
         self.send_header("Referrer-Policy", "no-referrer")
         super().end_headers()
+
+    def send_head(self):
+        # Compress static text only. Binary packs are already compressed and
+        # dynamic endpoints have their own response headers in do_GET.
+        path = Path(self.translate_path(self.path))
+        if path.is_dir() and urlsplit(self.path).path.endswith("/"):
+            path /= "index.html"
+        if path.suffix in {".js", ".css", ".html", ".json"} and path.is_file():
+            info = path.stat()
+            accepts = self.headers.get("Accept-Encoding", "")
+            if (1024 <= info.st_size <= 4 * 1024 * 1024 and
+                    re.search(r"(?:^|,)\s*gzip\s*(?:,|$)", accepts, re.I)):
+                body, etag = compressed_body(path, info.st_mtime_ns, info.st_size)
+                if self.headers.get("If-None-Match") == etag:
+                    self.send_response(304)
+                    self.send_header("ETag", etag)
+                    self.end_headers()
+                    return None
+                self.send_response(200)
+                self.send_header("ETag", etag)
+                self.send_header("Content-Type", self.guess_type(str(path)))
+                self.send_header("Content-Encoding", "gzip")
+                self.send_header("Content-Length", str(len(body)))
+                self.send_header("Last-Modified", self.date_time_string(info.st_mtime))
+                self.end_headers()
+                return BytesIO(body)
+        return super().send_head()
 
     def do_GET(self):
         if self.path.split("?", 1)[0] == "/sw.js":

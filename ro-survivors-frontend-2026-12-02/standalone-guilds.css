@@ -1,0 +1,80 @@
+[data-open-guild][hidden] { display:none !important; }
+[data-open-guild][data-unread]::after, #guild-tabs [data-unread]::after {
+  content:"";display:inline-block;width:8px;height:8px;margin-left:4px;border-radius:50%;
+  background:#c04239;box-shadow:0 0 0 1px white;vertical-align:middle;
+}
+.guild-crest { width:24px;height:24px;flex:none;vertical-align:middle;shape-rendering:crispEdges; }
+/* Keep the lobby's character name and optional party suffix together above the guild. */
+.lobby-name:not([hidden]):has(> .guild-tag) {
+  display:grid;grid-template-columns:max-content 1fr;padding-left:24px;margin-top:3px;
+  line-height:1.25;text-align:left;
+}
+.lobby-name.party:has(> .guild-tag)::after { margin-left:.25em; }
+/* Nearby NPC labels can overlap the second line at the mobile spawn point. */
+.lobby-name.self:has(> .guild-tag) { z-index:1; }
+.in-south-gate-town .lobby-name:is(:hover,:focus-visible) { z-index:2; }
+.guild-tag {
+  grid-row:2;grid-column:1 / -1;display:flex;align-items:baseline;gap:.5em;
+  white-space:nowrap;max-width:calc(100vw - 36px);
+}
+.guild-tag .guild-name { overflow:hidden;text-overflow:ellipsis;padding-inline:1px;margin-inline:-1px; }
+.guild-tag .guild-crest {
+  position:absolute;left:0;top:50%;transform:translateY(-50%);width:20px;height:20px;
+}
+#game-guild {
+  width:min(472px,calc(100% - 20px));max-height:calc(100dvh - 24px);padding:0;
+  color:var(--ro-text);font-size:15px;line-height:1.5;box-sizing:border-box;
+}
+#game-guild[open] { display:flex;flex-direction:column; }
+#game-guild::backdrop { background:rgb(12 20 44 / 62%); }
+#game-guild > .ro-title { flex:none;margin:0;background:linear-gradient(#3c5d9b,#2a4483); }
+#game-guild .ro-btn { margin:0;min-height:34px; }
+#game-guild .ro-btn.primary { background:linear-gradient(#4767a9,#304c90);color:white; }
+#game-guild :is(input,button,select,summary):focus-visible { outline:2px solid #2361b4;outline-offset:2px; }
+#guild-tabs { display:flex;flex-wrap:wrap;gap:4px;padding:10px 14px 0; }
+#guild-tabs:empty, #guild-status:empty { display:none; }
+#guild-tabs button { flex:auto;padding-inline:6px; }
+#guild-content { display:flex;flex-direction:column;gap:10px;overflow:auto;padding:14px 16px;overflow-wrap:anywhere; }
+#guild-content > * { flex:none; }
+#guild-content h3 { font-size:16px;margin:4px 0 0;color:#294e87; }
+#guild-content p { margin:0; }
+#guild-content small { font-size:13px;color:#4c5e77; }
+#guild-content .guild-online { color:#136248; }
+#guild-content .guild-row { display:flex;align-items:center;gap:6px;flex-wrap:wrap; }
+#guild-content .guild-row strong { flex:1;min-width:65px; }
+#guild-content label { display:inline-flex;gap:5px;align-items:center;cursor:pointer; }
+#guild-content input[type=checkbox] { margin:0;accent-color:#305795;width:16px;height:16px; }
+#guild-content input[type=text], #guild-content select {
+  flex:1;min-width:90px;max-width:100%;width:0;box-sizing:border-box;background:white;
+  border:1px solid #95a9c5;border-radius:5px;padding:6px 8px;color:#243b5a;font:inherit;
+  user-select:text;box-shadow:inset 0 1px 3px #c7d2e4;
+}
+#guild-content :is(.guild-metal,.guild-heading,.guild-notice) {
+  background:#e7eefb;padding:10px;border:1px solid #b7c9e1;border-radius:6px;
+}
+#guild-content .guild-heading { gap:14px; }
+#guild-content .guild-heading .guild-crest { width:56px;height:56px; }
+#guild-content .guild-heading h3 { margin:0;font-size:19px; }
+#guild-content .guild-heading div { flex:1;min-width:0; }
+#guild-content :is(details,.guild-member,.guild-role) { border-top:1px solid #c2cfe2;padding:8px 0 0; }
+#guild-content summary { cursor:pointer;color:#284e89;font-weight:700; }
+#guild-content .guild-member details { padding:0;border:0; }
+#guild-content .guild-member details[open] { flex-basis:100%; }
+#guild-content .guild-member details[open] .guild-row { margin-block:8px; }
+#guild-content .guild-role .guild-row + .guild-row { margin-top:8px;font-size:14px;gap:12px; }
+#guild-content .guild-choices { display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-block:6px 12px; }
+#guild-content .guild-choices button { min-height:40px;padding:3px;background:#eff4fb;border:1px solid #aabdd6; }
+#guild-content .guild-choices [aria-pressed=true] { background:#d0e3ff;box-shadow:inset 0 0 0 2px #36599c; }
+#guild-content .guild-confirm { display:grid;gap:16px; }
+#guild-status { padding:0 16px 12px;margin:0;color:#225d45; }
+#guild-status[data-error] { color:#a23125; }
+@media (max-width:600px) {
+  #guild-content { padding:12px; }
+  #guild-content input[type=text] { font-size:16px; }
+  #guild-tabs { padding:8px 10px 0; }
+  #game-guild .ro-btn { min-height:38px; }
+  #game-guild .guild-choices button { min-height:44px; }
+  #game-guild > .btn-row { flex:none; }
+}
+/* In the compact plaza dock the guild shortcut lives in Friends. */
+.phone-ui body #lobby-actions #lobby-guild { display:none; }

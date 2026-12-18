@@ -103,9 +103,35 @@ const tableStart = data.indexOf("const Ff={"), tableEnd = data.indexOf(";for(con
 scope.qi = vm.runInContext(`(${data.slice(tableStart + "const Ff=".length, tableEnd)})`, scope);
 scope.ry = scope.QX;
 scope.Fl = vm.runInContext("XX", scope);
+const pickerStart = data.indexOf("function TJ(");
+scope.bP = vm.runInContext(`(${data.slice(pickerStart, data.indexOf("const CU=", pickerStart))})`, scope);
+const gearStart = main.indexOf("dropEnemyGear(enemy,");
+const dropEnemyGear = vm.runInContext(`({${main.slice(gearStart, main.indexOf("\nrollGearQuality(", gearStart))}}).dropEnemyGear`, scope);
 const loopStart = main.indexOf("const rolls=this.localStageLoot&&f?"), loopEnd = main.indexOf("    if(this.localStageLoot&&f&&this.itemTier()>=L5)", loopStart);
 assert.ok(loopStart >= 0 && loopEnd > loopStart);
 const dropGear = vm.runInContext(`(function(e,m,f,i){${main.slice(loopStart, loopEnd)}})`, scope);
+
+test("Dark Lord rolls twice independently even when Bone Helm alone guarantees a drop", () => {
+  const enemy = { x: 0, y: 0, def: { id: "dark_lord", boss: "mvp", lootRolls: 2 } };
+  const drops = [];
+  const game = {
+    localStageLoot: true, dropEnemyGear, rollGearQuality: minimum => minimum,
+    dropPickup(kind, x, y, value, id) { drops.push(id); },
+  };
+  // Each successful roll draws for the drop, the item, then two coordinates.
+  const samples = [.99, 0, .5, .5, .99, .99, .5, .5];
+  random = () => samples.shift();
+  dropGear.call(game, enemy, 2, true, 2.5);
+  assert.deepEqual(drops, [5017, 2255]);
+  assert.equal(samples.length, 0);
+
+  // At ×1 the first roll can miss without suppressing the second one.
+  drops.length = 0;
+  samples.push(.99, 0, .65, .5, .5);
+  dropGear.call(game, enemy, 2, true, 1);
+  assert.deepEqual(drops, [1613]);
+});
+
 function runDrops(stageId, easy, multiplier) {
   let seed = 371;
   random = () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 2 ** 32; };
@@ -113,7 +139,7 @@ function runDrops(stageId, easy, multiplier) {
   const drops = [], qualities = [];
   const game = {
     ...settings(stageId, 0, easy, easy ? 0 : 4, .5), localStageLoot: true, t3Loot: true, mobLoot: 0,
-    rollT3GearQuality: rollQuality,
+    dropEnemyGear, rollT3GearQuality: rollQuality,
     dropPickup(kind, x, y, value, ref, quality, source) { drops.push({ kind, x, y, value, ref, source }); qualities.push(quality); },
   };
   for (const id of ["skeleton", "zombie", "whisper", "skel_archer", "skel_soldier", "ghoul", "wraith", "khalitzburg", "abysmal_knight", "skeleton_general", "dark_lord"]) {

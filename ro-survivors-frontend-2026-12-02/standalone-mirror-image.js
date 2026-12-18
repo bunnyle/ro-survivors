@@ -28,6 +28,9 @@ export const MIRROR_IMAGE = Object.freeze({
   remoteStaleMs: 1500,
 });
 
+// The card uses the Ninja's clone, but has fixed stats and its own cooldown.
+export const MARIONETTE_MIRROR = Object.freeze({ secs: 2, cooldown: 8 });
+
 // Effect rows for the skill's level-up cards: a tougher clone.
 export const MIRROR_IMAGE_EFFECTS = Object.freeze([
   { key: "hp", label: "Vida del clon", base: MIRROR_IMAGE.hp, step: 0.1, byRarity: [1, 1, 2, 2, 3], fmt: "pct" },
@@ -74,13 +77,30 @@ export function setMirrorImageBuilders(value) { builders = value; }
 // Cast from the skill: returns false (no cast, no cooldown) with no monster around,
 // or while a clone is still out.
 export function castMirrorImage(world, level, skill, deps = builders) {
-  const player = world.player;
-  if (!player || player.dead || player.mirrorDecoy || !world.nearestEnemy(MIRROR_IMAGE.castRange)) return false;
+  if (!canSummon(world.player) || !world.nearestEnemy(MIRROR_IMAGE.castRange)) return false;
   const stats = mirrorImageStats(level, { hp: skill.eff("hp"), maxHp: world.stats.maxHp, durationMult: skill.dur(world) });
+  summonMirrorImage(world, stats, deps);
+  return true;
+}
+
+// An actual dodge supplies the trigger, even if the attacker was outside the
+// skill's search range. A blocked attempt never spends or extends the cooldown.
+export function castMarionetteOnDodge(world, deps = builders) {
+  if (!world.stats.ext.marionette || world.marionetteReadyAt > world.time || !canSummon(world.player)) return false;
+  summonMirrorImage(world, { hp: world.stats.maxHp, secs: MARIONETTE_MIRROR.secs }, deps);
+  world.marionetteReadyAt = world.time + MARIONETTE_MIRROR.cooldown;
+  return true;
+}
+
+function canSummon(player) {
+  return player && !player.dead && !player.mirrorDecoy;
+}
+
+function summonMirrorImage(world, stats, deps) {
+  const player = world.player;
   player.cast();
   deps.sound?.();
   world.addFx(createMirrorImage(world, deps.makeClone(player), player, stats, deps));
-  return true;
 }
 
 // Where a character faces, as a unit vector; standing still with no facing reads as
@@ -109,8 +129,8 @@ function fadeStep(clone, fading, ms) {
   return true;
 }
 
-// The Ninja's own clone: it stands a step behind where the Ninja was and takes the
-// hits monsters aim at the Ninja.
+// Both the skill and the card use this one local decoy slot and the same
+// party synchronization. The clone stays a step behind the cast position.
 export function createMirrorImage(world, clone, player, stats, deps = builders) {
   const m = MIRROR_IMAGE;
   const [fx, fy] = facing(player);

@@ -1,7 +1,8 @@
 /* South-gate mode inherits the existing game's RO windows and buttons. */
 .sp-start-actions { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
 .sp-start-actions .sp-submit { min-width: 0; margin: 0; white-space: normal; line-height: 1.35; }
-@media (min-width: 721px) and (max-width: 1100px) and (min-height: 501px) {
+/* The row with the Guild button needs room on either side of the plaza sign. */
+@media (min-width: 721px) and (max-width: 1440px) and (min-height: 501px) {
   .in-lobby:not(.in-south-gate-town) #lobby-place { top: 64px; }
 }
 .in-south-gate-town #lobby-place,
@@ -32,19 +33,40 @@
 .town-heading { top: max(16px, env(safe-area-inset-top)); left: max(16px, env(safe-area-inset-left)); min-width: 216px; }
 .town-place-body { display: grid; gap: 3px; padding: 10px 14px; background: #f4f7fc; }
 .town-place-body strong { font-size: 14px; }
-#town-connection { color: #4a5f79; font-size: 12px; }
+#town-connection {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 8px;
+  min-width: 0;
+  max-width: 19em;
+  color: #4a5f79;
+  font-size: 12px;
+}
+#town-account { white-space: nowrap; }
+#town-player-id { color: #263b56; min-width: 0; word-break: break-all; }
 [data-connection="online"] #town-connection { color: #206446; }
 [data-connection="error"] #town-connection,
 [data-connection="reconnecting"] #town-connection { color: #8c3d26; }
 .town-heading-tools { display: flex; gap: 6px; margin-top: 6px; }
 #south-gate-town .town-heading-tools .ro-btn { flex: 1 1 auto; margin: 0; }
 .town-actions { display: flex; gap: 8px; top: max(16px, env(safe-area-inset-top)); right: max(16px, env(safe-area-inset-right)); }
-/* Quick party: top centre, like the one under the central plaza sign. */
-#south-gate-town #town-quick { position: absolute; z-index: 2; top: max(16px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); margin: 0; min-height: 38px; padding-inline: 18px; white-space: nowrap; pointer-events: auto; }
+/* Both quick shortcuts share the upper centre of the south gate. */
+#south-gate-town .town-quick-actions { position: absolute; z-index: 2; top: max(16px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); display: flex; gap: 8px; pointer-events: auto; }
+#south-gate-town .town-quick-actions .ro-btn { margin: 0; min-height: 38px; padding-inline: 14px; white-space: nowrap; }
+/* World boss ticker (south gate only), under the quick shortcuts. */
+#south-gate-town .town-wb-ticker { position: absolute; z-index: 2; top: calc(max(16px, env(safe-area-inset-top)) + 46px); left: 50%; transform: translateX(-50%);
+  max-width: min(520px, calc(100vw - 32px)); padding: 5px 14px; border-radius: 999px; background: rgba(28, 18, 12, .78); color: #ffd98a;
+  font-weight: 800; font-size: 13px; line-height: 1.3; text-align: center; text-shadow: 0 1px 2px #000; pointer-events: none;
+  font-variant-numeric: tabular-nums; box-sizing: border-box; width: max-content; white-space: normal; word-break: keep-all; overflow-wrap: anywhere; text-wrap: balance;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, .35); }
+#south-gate-town .town-wb-ticker[hidden] { display: none; }
 .town-actions .ro-btn { min-height: 38px; margin: 0; }
 .town-minimap { top: 66px; right: max(16px, env(safe-area-inset-right)); width: 144px; }
-.town-minimap .ro-title { display: flex; justify-content: space-between; gap: 6px; font-size: 12px; }
-#town-count { font-variant-numeric: tabular-nums; white-space: nowrap; }
+#town-count {
+  text-align: center; padding-inline: 3px;
+  font-size: 12px; letter-spacing: 0; font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+#town-count::before { display: none; }
 .town-minimap-image { position: relative; margin: 6px; aspect-ratio: 1; overflow: hidden; background: #253b27; }
 .town-minimap-image img { display: block; width: 100%; height: 100%; opacity: 0.88; }
 .town-map-bounds { position: absolute; box-sizing: border-box; border: 2px solid #fff1a1; background: #ffffbf36; }
@@ -53,26 +75,44 @@
 
 .in-south-gate-town .chat-bubble { max-width: min(240px, calc(100vw - 36px)); white-space: pre-wrap; overflow-wrap: anywhere; font-family: Nunito, "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif; }
 
+@media (min-width: 601px) and (max-width: 1000px) {
+  #south-gate-town .town-quick-actions { top: max(66px, calc(env(safe-area-inset-top) + 50px)); left: max(248px, calc(50% - 100px)); transform: none; gap: 6px; }
+  #south-gate-town .town-quick-actions .ro-btn { padding-inline: 10px; font-size: 13px; }
+}
+
 @media (max-width: 600px) {
-  .town-heading { top: max(8px, env(safe-area-inset-top)); left: max(8px, env(safe-area-inset-left)); min-width: 174px; }
+  .town-heading {
+    top: max(8px, env(safe-area-inset-top));
+    left: max(8px, env(safe-area-inset-left));
+    min-width: 174px;
+    max-width: calc(100% - var(--town-map-width) - max(8px, env(safe-area-inset-left)) - max(8px, env(safe-area-inset-right)) - 4px);
+  }
   .town-place-body { gap: 1px; padding: 6px 10px; }
   .town-actions { top: max(8px, env(safe-area-inset-top)); right: max(8px, env(safe-area-inset-right)); }
   .town-actions .ro-btn { min-height: 42px; padding-inline: 10px; font-size: 13px; }
   .town-actions .desktop-only { display: none; }
   /* standalone-town.js moves 人物/組隊 into the heading row and 離開 into its title bar. */
   #south-gate-town .town-long { display: none; }
-  .town-heading-tools { margin-top: 4px; }
+  .town-heading-tools { flex-wrap: wrap; margin-top: 4px; }
   .town-heading-tools .town-actions { display: contents; }
   #south-gate-town .town-heading-tools .ro-btn { min-height: 30px; padding: 2px 8px; font-size: 12px; line-height: 1.2; }
   .town-heading > .ro-title { padding-right: 52px; }
   #south-gate-town .town-heading > #town-exit { position: absolute; top: 4px; right: 5px; margin: 0; min-height: 0; height: 24px; padding: 0 9px; font-size: 12px; line-height: 1; }
+  #south-gate-town { --town-map-width: 124px; }
   /* The heading fills the top left: sit above the minimap, sharing its right edge and width. */
-  #south-gate-town #town-quick { top: max(8px, env(safe-area-inset-top)); left: auto; right: max(8px, env(safe-area-inset-right)); transform: none; box-sizing: border-box; width: 98px; min-height: 42px; padding-inline: 6px; font-size: 13px; }
-  .town-minimap { top: 60px; right: max(8px, env(safe-area-inset-right)); width: 98px; }
+  #south-gate-town .town-quick-actions { top: max(8px, env(safe-area-inset-top)); left: auto; right: max(8px, env(safe-area-inset-right)); transform: none; flex-direction: column; gap: 6px; width: var(--town-map-width); }
+  #south-gate-town .town-quick-actions .ro-btn { box-sizing: border-box; width: var(--town-map-width); min-height: 42px; padding-inline: 6px; font-size: 13px; }
+  .town-minimap { top: 60px; right: max(8px, env(safe-area-inset-right)); width: var(--town-map-width); }
   /* One row: place on the left, head count on the right; no diamond at this width. */
   .town-minimap .ro-title { align-items: center; gap: 4px; padding: 5px 7px; font-size: 11px; letter-spacing: 0; white-space: nowrap; }
   .town-minimap .ro-title::before { display: none; }
+  #town-count { padding: 5px 0; font-size: 11px; line-height: 1.35; }
   .town-minimap-image { margin: 4px; }
+}
+@media (max-width: 369px) {
+  #south-gate-town { --town-map-width: 98px; }
+  #town-count > span { display: block; }
+  #town-count .town-divider { display: none; }
 }
 @media (max-width: 360px) {
   .town-actions { flex-direction: column; align-items: flex-end; gap: 6px; }
@@ -80,25 +120,140 @@
   /* With a party the actions move to the left, so the minimap sits right under 快速組隊. */
   #south-gate-town:has(.town-actions.has-party) .town-minimap { top: 60px; }
 }
+@media (max-width: 600px) {
+  #south-gate-town .town-quick-actions:has(#town-quick-pvp):has(#town-quick:not([hidden])) ~ .town-minimap { top: max(108px, calc(env(safe-area-inset-top) + 100px)); }
+}
+/* Keep the castle crests clear of the map on portrait phones. */
+@media (max-width: 480px) and (orientation: portrait) {
+  #south-gate-town[data-castle-banners] .town-minimap {
+    width: min(var(--town-map-width), clamp(78px, 50vw - 108px, 124px));
+  }
+  #south-gate-town[data-castle-banners] #town-count {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0 5px;
+  }
+  #south-gate-town[data-castle-banners] #town-count .town-divider { display: none; }
+}
 /* Keep the native chat controls; only adjust town-specific mobile placement. */
 .in-south-gate-town #lobby-chat { zoom: 1; }
 .in-south-gate-town #chat-log { color: #263b56; }
 .in-south-gate-town .chat-tab.on.whisper,
 .in-south-gate-town .chat-ch.whisper { background: linear-gradient(#914580, #6e2c66); }
+.in-south-gate-town .chat-tab.on.guild,
+.in-south-gate-town .chat-ch.guild { background: linear-gradient(#238061, #105c47); }
+.in-south-gate-town .chat-line.guild { color: #106047; }
+.in-south-gate-town .chat-tab.on.party,
+.in-south-gate-town .chat-ch.party { background: linear-gradient(#bd6216, #914306); }
+.in-south-gate-town .chat-line.party { color: #a34b06; }
+.in-south-gate-town .chat-line:is(.guild, .party).self b { color: inherit; }
 .in-south-gate-town #chat-input::placeholder { color: #586b84; }
 .in-south-gate-town #chat-input:focus-visible { outline: 2px solid #385da5; outline-offset: 2px; }
-.in-south-gate-town #chat-toggle { top: auto; bottom: max(12px, env(safe-area-inset-bottom)); }
 .in-south-gate-town .town-player-name { pointer-events: auto; cursor: pointer; }
 .in-south-gate-town .town-player-name:hover { text-decoration: underline; text-underline-offset: 3px; }
 .in-south-gate-town .town-player-name:focus-visible { outline: 2px solid #fff; outline-offset: 3px; border-radius: 2px; }
-@media (max-width: 600px) {
-  .in-south-gate-town #lobby-ui #lobby-chat { top: auto; bottom: calc(max(62px, env(safe-area-inset-bottom)) + var(--kb, 0px)); left: max(8px, env(safe-area-inset-left)); right: max(8px, env(safe-area-inset-right)); width: auto; }
-  /* The keyboard covers the toggle, so a typing chat sits just above the keyboard. */
-  .in-south-gate-town #lobby-ui #lobby-chat.typing { bottom: max(62px, env(safe-area-inset-bottom), calc(var(--kb, 0px) + 8px)); }
+@media (max-width: 600px), (any-pointer: coarse) {
+  /* The plaza reserves a row for its action bar. In town the talk prompt
+     and chat toggle share that row, with the composer one gap above it. */
+  .in-south-gate-town #lobby-ui {
+    --town-bottom: max(12px, env(safe-area-inset-bottom));
+    --town-button-height: 42px;
+  }
+  .in-south-gate-town #chat-toggle,
+  .in-south-gate-town #lobby-prompt {
+    zoom: 1;
+    top: auto;
+    bottom: var(--town-bottom);
+    height: var(--town-button-height);
+  }
+  /* Keep the native chat state and drafts while another window owns input. */
+  .in-south-gate-town:has(.overlay:not(.hidden, [hidden]), .town-room-panel:not([hidden]))
+    #lobby-ui > :is(#lobby-chat, #chat-toggle, #lobby-prompt) { display: none; }
+  .in-south-gate-town #lobby-ui #lobby-chat {
+    --chat-bottom: max(calc(var(--town-bottom) + var(--town-button-height) + 8px), calc(var(--kb, 0px) + 8px));
+    /* The shared chat keeps an inline top offset after leaving the fountain plaza. */
+    top: auto !important;
+    bottom: var(--chat-bottom);
+    left: max(8px, env(safe-area-inset-left));
+    right: max(8px, env(safe-area-inset-right));
+    width: auto;
+    max-height: calc(100dvh - var(--chat-bottom) - var(--town-chat-top, 8px));
+  }
   .in-south-gate-town #chat-input, .in-south-gate-town #chat-channel, .in-south-gate-town #chat-emote { min-height: 42px; }
+  .in-south-gate-town #lobby-ui #lobby-chat #chat-log { min-height: 0; }
+  /* The scrollable picker uses the log's space instead of covering the toolbar. */
+  .in-south-gate-town #lobby-ui #lobby-chat:has(#emote-panel:not(.hidden)) #chat-log { display: none; }
+  #south-gate-town.town-hide-map .town-minimap { display: none; }
+
+  /* Compact the controls above a tall keyboard. Keep the channel button
+     in the composer and let the shortcuts wrap on narrow screens. */
+  #south-gate-town.town-compact-bar {
+    display: flex; flex-wrap: wrap; align-content: flex-start; align-items: flex-start; gap: 6px;
+    padding: max(4px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) 0 max(8px, env(safe-area-inset-left));
+  }
+  #south-gate-town.town-compact-bar .town-heading { display: flex; position: static; align-items: center; min-width: max-content; }
+  #south-gate-town.town-compact-bar :is(.town-place-body, .town-heading-tools) { display: contents; }
+  #south-gate-town.town-compact-bar :is(.town-heading > .ro-title, .town-place-body > strong, #town-connection, .town-long) { display: none; }
+  #south-gate-town.town-compact-bar :is(.town-actions, .town-quick-actions, #town-exit) { position: static; transform: none; width: auto; flex-direction: row; }
+  #south-gate-town.town-compact-bar :is(.town-heading, .town-actions, .town-quick-actions) .ro-btn {
+    height: 34px; min-height: 34px; margin: 0; padding: 2px 8px; width: auto; white-space: nowrap; font-size: 12px;
+  }
+  .in-south-gate-town #lobby-chat.town-compact-chat #chat-tabs { display: none; }
+  /* With only one row left, place the picker beside the input. */
+  .in-south-gate-town #lobby-chat.town-compact-chat:has(#emote-panel:not(.hidden)) { flex-direction: row; align-items: center; }
+  .in-south-gate-town #lobby-chat.town-compact-chat #chat-form { flex: 1; min-width: 0; }
+  .in-south-gate-town #lobby-chat.town-compact-chat #emote-panel { flex: 0 0 98px; height: 54px; }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  /* Leave the right side for the party window on landscape phones. */
+  html.touch .in-south-gate-town #lobby-ui #lobby-chat { max-width: min(360px, 50vw); }
+  html.touch .in-south-gate-town #lobby-ui #lobby-chat #chat-log { max-height: min(16vh, 64px); }
+  html.touch .in-south-gate-town #lobby-prompt { left: max(68px, calc(env(safe-area-inset-left) + 58px)); transform: none; }
+}
+@media (max-height: 370px) and (orientation: landscape) {
+  /* Share one line for the location and connection status above chat. */
+  html.touch .in-south-gate-town .town-place-body { grid-template-columns: auto 1fr; align-items: center; gap: 2px 6px; padding: 4px 8px; }
+  html.touch .in-south-gate-town .town-heading-tools { grid-column: 1 / -1; margin-top: 0; }
 }
 @media (max-height: 450px) {
   .in-south-gate-town .town-minimap { display: none; }
 }
 .in-south-gate-town .town-service-name { cursor: pointer; pointer-events: auto; }
 .in-south-gate-town .town-service-name:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+
+/* A short public notice below the world boss ticker. Leave the map clickable. */
+#south-gate-town .town-war-news {
+  position: absolute;
+  top: max(104px, calc(env(safe-area-inset-top) + 94px));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: max-content;
+  max-width: min(480px, 92vw);
+  box-sizing: border-box;
+  padding: 9px 18px;
+  border: 1px solid #a7c5ff;
+  border-radius: 12px;
+  box-shadow: 0 2px 7px #101b3e60, inset 0 0 0 2px #ffffff16;
+  color: white;
+  background: linear-gradient(#334f84f5, #1a3059f5);
+  text-shadow: 0 1px 2px #081c43;
+  text-align: center;
+  line-height: 1.4;
+  pointer-events: none;
+  overflow-wrap: anywhere;
+}
+.town-war-news .guild-crest { width: 36px; height: 36px; flex: none; }
+.town-war-news strong { display: block; color: #ffe098; font-size: 16px; }
+.town-war-news span { font-size: 13px; font-variant-numeric: tabular-nums; }
+#south-gate-town .town-war-news[data-kind="result"] { border-color: #ffdd92; }
+@media (max-width: 600px) and (orientation: portrait) {
+  #south-gate-town .town-war-news { top: clamp(184px, 34vh, 300px); padding: 7px 12px; }
+  .town-war-news strong { font-size: 14px; }
+  .town-war-news span { font-size: 12px; }
+}

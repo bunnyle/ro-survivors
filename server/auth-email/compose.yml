@@ -1,0 +1,57 @@
+services:
+  auth:
+    environment:
+      GOTRUE_SMTP_HOST: ro-auth-mail-ingress
+      GOTRUE_SMTP_PORT: "1025"
+      GOTRUE_SMTP_USER: ${RO_AUTH_MAIL_USER:?set the private SMTP relay username}
+      GOTRUE_SMTP_PASS: ${RO_AUTH_MAIL_PASS:?set the private SMTP relay password}
+      SSL_CERT_DIR: /etc/ssl/certs:/etc/pki/tls/certs:/ro-auth-mail/ca
+    volumes:
+      - ${RO_AUTH_MAIL_TLS_DIR:?set the SMTP TLS directory}/ca.pem:/ro-auth-mail/ca/ca.pem:ro
+    networks:
+      default: {}
+      auth-mail: {}
+    depends_on:
+      ro-auth-mail:
+        condition: service_healthy
+  ro-auth-mail:
+    build:
+      context: ${RO_AUTH_MAIL_BUILD_CONTEXT:?set the server/auth-email build directory}
+    environment:
+      RELAY_BIND: ${RO_AUTH_MAIL_ADDRESS:?set the SMTP relay address on the private network}
+      RELAY_SMTP_USER: ${RO_AUTH_MAIL_USER:?set the private SMTP relay username}
+      RELAY_SMTP_PASS: ${RO_AUTH_MAIL_PASS:?set the private SMTP relay password}
+      UPSTREAM_SMTP_HOST: ${SMTP_HOST:?set the existing upstream SMTP host}
+      UPSTREAM_SMTP_PORT: ${SMTP_PORT:?set the existing upstream SMTP port}
+      UPSTREAM_SMTP_USER: ${SMTP_USER:?set the existing upstream SMTP username}
+      UPSTREAM_SMTP_PASS: ${SMTP_PASS:?set the existing upstream SMTP password}
+      UPSTREAM_SMTP_SENDER: ${SMTP_ADMIN_EMAIL:?set the existing verified sender address}
+      GAME_EMAIL_SENDER: ${RO_AUTH_MAIL_GAME_SENDER:-}
+      GAME_CF_ACCOUNT_ID: ${RO_AUTH_MAIL_GAME_CF_ACCOUNT_ID:-}
+      GAME_CF_API_TOKEN: ${RO_AUTH_MAIL_GAME_CF_API_TOKEN:-}
+    volumes:
+      - ${RO_AUTH_MAIL_TLS_DIR:?set the SMTP TLS directory}/server.pem:/tls/server.pem:ro
+      - ${RO_AUTH_MAIL_TLS_DIR:?set the SMTP TLS directory}/server-key.pem:/tls/server-key.pem:ro
+    networks:
+      default: {}
+      auth-mail:
+        aliases:
+          - ro-auth-mail-ingress
+        ipv4_address: ${RO_AUTH_MAIL_ADDRESS:?set the SMTP relay address on the private network}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import os,socket; socket.create_connection((os.environ['RELAY_BIND'],1025),2).close()"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 96m
+    restart: unless-stopped
+
+networks:
+  auth-mail:
+    internal: true
+    ipam:
+      config:
+        - subnet: ${RO_AUTH_MAIL_SUBNET:?set a free private subnet for the SMTP relay}

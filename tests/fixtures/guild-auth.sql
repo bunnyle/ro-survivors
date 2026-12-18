@@ -1,0 +1,11 @@
+create role anon;
+create role authenticated;
+create schema auth;
+create table auth.users(id uuid primary key);
+create function auth.jwt() returns jsonb language sql stable as $$ select current_setting('request.jwt.claims',true)::jsonb $$;
+create function auth.uid() returns uuid language sql stable as $$ select (auth.jwt()->>'sub')::uuid $$;
+grant usage on schema auth to authenticated,anon;
+create schema realtime;
+create table realtime.messages (id bigint generated always as identity, payload jsonb,event text,topic text,private boolean,extension text);
+create function realtime.topic() returns text language sql stable as $$ select null::text $$;
+create function realtime.send(jsonb,text,text,boolean) returns void language sql as $$ insert into realtime.messages(payload,event,topic,private,extension) values($1,$2,$3,$4,'broadcast') $$;

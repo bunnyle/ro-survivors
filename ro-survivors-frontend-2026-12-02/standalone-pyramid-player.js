@@ -28,6 +28,8 @@ export function capturePyramidPlayer(game) {
   });
   return { v: 1, buffs, weapons,
     hidden: left(game.hiddenUntil, game.time), hideTotal: positive(game.hideTotal),
+    pendingReveal: game.hiddenUntil > game.time && game.pendingReveal
+      ? { ...game.pendingReveal } : undefined,
     charge: left(game.chargeUntil, game.time), chargeLevel: positive(game.chargeLevel),
     fire: left(game.fireUntil, game.time), shield: left(game.pickShieldUntil, game.time),
     deityOpen: game.pyramidDeityOpen === true && game.state === "levelup" };
@@ -58,7 +60,16 @@ export function restorePyramidPlayer(game, saved) {
   }
   const hidden = positive(saved.hidden), charge = positive(saved.charge);
   const fire = positive(saved.fire), shield = positive(saved.shield);
-  if (hidden) { game.hidePlayer(hidden); game.hideTotal = positive(saved.hideTotal) || hidden; }
+  if (hidden) {
+    game.hidePlayer(hidden);
+    game.hideTotal = positive(saved.hideTotal) || hidden;
+    if (saved.pendingReveal) {
+      game.pendingReveal = {
+        cloaking: saved.pendingReveal.cloaking === true,
+        hiding: saved.pendingReveal.hiding === true,
+      };
+    }
+  }
   if (charge) game.chargeWeapon(positive(saved.chargeLevel), charge);
   if (fire) game.igniteWeapon(fire);
   if (shield) game.pickShield(shield);

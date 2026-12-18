@@ -1,9 +1,6 @@
-// Knuckles (Monk) and katars (Assassin) had no monster drop besides Eddga's
-// 1258, so those jobs could only get them from the Collection shop. The
-// common pieces now drop from regular monsters and the rare ones from MVPs,
-// like the other rare weapons (Eddga, Orc Hero).
-// A dropped item takes the tier of the stage it drops in, so the same katar
-// found in a later stage rolls stronger.
+// Monk, Taekwon and Star Gladiator share the knuckle drops. Common pieces
+// drop from regular monsters and rare pieces from MVPs. Each item takes
+// the stage's tier, including the T4 copies in standalone-geffen-dungeon.js.
 export const MONK_ASSASSIN_WEAPON_DROPS = Object.freeze({
   // Knuckles
   drainliar: [{ id: 1803, rate: 50 }], // Prontera Sewers (also in the Pyramid)

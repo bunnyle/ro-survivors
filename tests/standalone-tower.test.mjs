@@ -80,6 +80,25 @@ test("new score sessions freeze the initial build without recursively embedding 
   assert.equal(f.read().inventory[0].itemId, 1101);
 });
 
+test("preloading a frozen tower character is read-only and the actual resume revalidates the run", () => {
+  const f = fixture();
+  f.replace({ ...f.read(), jobLevel: 50 });
+  const { run } = f.store.start("hero");
+  f.store.saveCheckpoint("hero", run, replay());
+  f.store.suspend("hero", run);
+  f.replace({ ...f.read(), jobLevel: 12 });
+  const writes = f.writes();
+  const frozen = f.store.resumeCharacter("hero", run);
+  assert.equal(frozen.jobLevel, 50);
+  frozen.jobLevel = 1;
+  assert.equal(f.store.resumeCharacter("hero", run).jobLevel, 50);
+  assert.equal(f.writes(), writes);
+  assert.equal(f.store.info("hero").suspended.run, run);
+  f.store.resume("hero", run);
+  fails(() => f.store.resumeCharacter("hero", run), "resume");
+  fails(() => f.store.resume("hero", run), "resume");
+});
+
 test("each cleared floor commits its original points once per session, including replay and finish", () => {
   const f = fixture(), run = f.store.start("hero").run;
   for (let floor = 1; floor <= 10; floor++) {

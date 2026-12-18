@@ -74,6 +74,23 @@ test("all original advanced job bodies and both Peco variants are available", ()
   }
 });
 
+test("Lord Knight front walk keeps the head attachment aligned across odd and even body frames", () => {
+  const parts = new URL("../ro-survivors-frontend-2026-12-02/assets/parts/", import.meta.url);
+  // ACT attachment relative to the cropped body's top-left. The silhouette
+  // changes width over a stride, but the collar stays at the same height.
+  for (const [gender, xs, y] of [
+    ["m", [23, 22, 21, 23, 23, 22, 21, 22], 5],
+    ["f", [22, 20, 20, 20, 22, 21, 21, 21], 3],
+  ]) {
+    const body = JSON.parse(readFileSync(new URL(`body_lord_knight_${gender}.json`, parts)));
+    const attachments = body.actions.walk.dirs[0].map(([id, ax, ay]) => {
+      const [, , , , ox, oy] = body.frames[id];
+      return [ox + ax, oy + ay];
+    });
+    assert.deepEqual(attachments, xs.map(x => [x, y]), gender);
+  }
+});
+
 test("the twenty imported bodies are covered by source and output checksums", () => {
   const assets = new URL("../ro-survivors-frontend-2026-12-02/assets/", import.meta.url);
   const provenance = JSON.parse(readFileSync(new URL("parts/advanced-jobs-provenance.json", assets)));

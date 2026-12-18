@@ -123,6 +123,8 @@ test("moving code into documentation or documentation into code still runs full 
 test("missing PR merge parents fall back to full tests",()=>{
   const directory=mkdtempSync(join(tmpdir(),"ro-ci-no-merge-"));
   try{
+    // An empty repository has no merge parents, even inside another checkout.
+    execFileSync("git",["init","--quiet",directory]);
     const changedFiles=pullRequestFiles(directory);
     assert.equal(changedFiles,null);
     assert.deepEqual(ciPolicy({...upstreamPR,changedFiles}),{fullTests:true,deploy:false});

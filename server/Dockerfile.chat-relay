@@ -4,7 +4,16 @@ ENV NODE_ENV=production
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev
 COPY server/town-chat-relay.mjs ./server/
-COPY ro-survivors-frontend-2026-12-02/standalone-town-config.json ro-survivors-frontend-2026-12-02/standalone-town-chat-protocol.js ro-survivors-frontend-2026-12-02/standalone-town-protocol.js ro-survivors-frontend-2026-12-02/standalone-falcon.js ro-survivors-frontend-2026-12-02/standalone-town-quick-party.js ro-survivors-frontend-2026-12-02/standalone-party-protocol.js ./ro-survivors-frontend-2026-12-02/
+COPY ro-survivors-frontend-2026-12-02/standalone-town-config.json \
+     ro-survivors-frontend-2026-12-02/standalone-town-chat-protocol.js \
+     ro-survivors-frontend-2026-12-02/standalone-town-protocol.js \
+     ro-survivors-frontend-2026-12-02/standalone-falcon.js \
+     ro-survivors-frontend-2026-12-02/standalone-town-quick-party.js \
+     ro-survivors-frontend-2026-12-02/standalone-town-pvp-protocol.js \
+     ro-survivors-frontend-2026-12-02/standalone-party-protocol.js \
+     ro-survivors-frontend-2026-12-02/standalone-pvp-protocol.js \
+     ro-survivors-frontend-2026-12-02/standalone-world-boss-protocol.js \
+     ./ro-survivors-frontend-2026-12-02/
 USER node
 HEALTHCHECK --interval=30s --timeout=5s CMD node -e "const h=JSON.parse(require('node:fs').readFileSync('/tmp/town-chat-relay-health.json'));process.exit(h.ready&&Date.now()-h.lastPublished<30000?0:1)"
 CMD ["node", "server/town-chat-relay.mjs"]

@@ -2,6 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {WebSocket} from "ws";
 import {createPartyServer,partyOriginMatcher,PARTY_CLOSE} from "../server/party-server.mjs";
+import {dockerGateway,partyClientAddress} from "../server/party-address.mjs";
+import {createWorldBoss} from "../server/world-boss.mjs";
 import {PARTY_VERSION} from "../ro-survivors-frontend-2026-12-02/standalone-party-protocol.js";
 
 const profile=name=>({name:"玩家"+name,look:{job:"swordsman",gender:"m",hair:1,hairColor:0,cloth:0,equip:{weapon:1101}}});
@@ -32,6 +34,45 @@ async function connect(base,credentials,options={}){
   const welcome=next(m=>m.t==="welcome");ws.send(JSON.stringify({t:"hello",v:PARTY_VERSION,...credentials}));await welcome;
   return {ws,messages,next,send:value=>ws.send(JSON.stringify(value))};
 }
+
+test("town counts only live battle participants, including after reconnect and before returning from results",async t=>{
+  const app=createPartyServer(),base=await app.listen();
+  t.after(()=>app.close());
+  const owner=await request(base,"/rooms",{profile:profile("甲")});
+  const mate=await request(base,`/rooms/${owner.code}/join`,{profile:profile("乙")});
+  const join=({code,mid,token})=>connect(base,{code,mid,token});
+  const a=await join(owner),b=await join(mate);
+  const response=await fetch(base+"/town/stream",{signal:AbortSignal.timeout(12000)});
+  assert.equal(response.status,200);
+  const reader=response.body.pipeThrough(new TextDecoderStream()).getReader();
+  let buffer="";
+  async function expectCount(expected){
+    for(;;){
+      while(!buffer.includes("\n\n")){
+        const {done,value}=await reader.read();
+        assert.equal(done,false);buffer+=value;
+      }
+      const end=buffer.indexOf("\n\n"),event=buffer.slice(0,end);
+      buffer=buffer.slice(end+2);
+      if(event.startsWith("retry:"))continue;
+      assert.equal(event,`event: battle-count\ndata: ${expected}`);
+      return;
+    }
+  }
+  await expectCount(0);
+  for(const [peer,mid] of [[a,1],[b,2]]){
+    const ready=peer.next(m=>m.t==="room"&&m.room.members.some(x=>x.mid===mid&&x.ready));
+    peer.send({t:"ready",ready:true});await ready;
+  }
+  const started=b.next(m=>m.t==="start");a.send({t:"start"});await started;
+  const enter=async peer=>{const joined=peer.next(m=>m.t==="runWelcome");peer.send({t:"runReady"});await joined;};
+  await enter(a);await expectCount(1);
+  await enter(b);await expectCount(2);
+  b.ws.close();await expectCount(1);
+  const rejoined=await join(mate);await enter(rejoined);await expectCount(2);
+  a.send({t:"run",d:{k:"over",win:true}});await expectCount(0);
+  await reader.cancel();
+});
 
 test("health lists independent monitoring IDs, UTC creation times and fresh ages without invitation credentials",async t=>{
   const start=Date.parse("2026-12-09T00:00:00Z");let at=start;
@@ -70,6 +111,38 @@ test("a room keeps its monitoring identity through membership changes and disapp
   const remaining=await health();assert.equal(remaining.rooms,1);assert.deepEqual(remaining.roomDetails,[{...initial,ageSeconds:3}]);
   const left=new Promise(resolve=>b.ws.once("close",resolve));b.send({t:"leave"});await left;
   const empty=await health();assert.equal(empty.rooms,0);assert.deepEqual(empty.roomDetails,[]);
+});
+
+test("an Ant Hell target cannot launch after the world hunt ends while players ready up",async t=>{
+  let now=Date.UTC(2026,11,14,4,29);
+  const worldBoss=createWorldBoss({now:()=>now,times:"always",minutes:30});
+  const app=createPartyServer({worldBoss}),base=await app.listen();t.after(()=>app.close());
+  const owner=await request(base,"/rooms",{profile:profile("甲"),trip:{stage:"ant_nest",diff:{world:1}}});
+  const mate=await request(base,`/rooms/${owner.code}/join`,{profile:profile("乙")});
+  const join=({code,mid,token})=>connect(base,{code,mid,token});
+  const leader=await join(owner),other=await join(mate);
+  assert.equal(worldBoss.view().active,true);
+  const ready=leader.next(m=>m.t==="room"&&m.room.members.every(x=>x.ready));
+  leader.send({t:"ready",ready:true});other.send({t:"ready",ready:true});await ready;
+  now+=120000;
+  const error=leader.next(m=>m.t==="error");
+  leader.send({t:"start"});
+  assert.equal((await error).error,"world_boss_closed");
+  assert.equal(other.messages.some(m=>m.t==="start"),false);
+});
+
+test("a party can form at Glast Heim and change to Geffen Dungeon with challenges",async t=>{
+  const app=createPartyServer(),base=await app.listen();t.after(()=>app.close());
+  const diff={count:1,damage:1,hp:1,speed:1,events:1,pace:1};
+  const trip={stage:"glast_heim",diff};
+  const owner=await request(base,"/rooms",{profile:profile("甲"),trip});
+  assert.equal(owner.status,201);
+  assert.deepEqual(owner.room.trip,trip);
+  const leader=await connect(base,{code:owner.code,mid:owner.mid,token:owner.token});
+  const changed=leader.next(m=>m.t==="room"&&m.room.trip.stage==="geffen_dungeon");
+  const next={stage:"geffen_dungeon",diff:{...diff,pace:3,bossUp:1}};
+  leader.send({t:"trip",trip:next});
+  assert.deepEqual((await changed).room.trip,next);
 });
 
 test("three-player room enforces admission, ready state, host authority and live host handoff",async t=>{
@@ -305,4 +378,44 @@ test("a running battle holds a dropped member's slot long enough to reload and c
   await advance(170_000);assert.equal(app.rooms.get(owner.code).members.size,2);
   const gone=a.next(m=>m.t==="room"&&m.room.members.length===1);await advance(11_000);
   assert.deepEqual((await gone).room.members.map(m=>m.mid),[1]);
+});
+
+test("one trusted Caddy hop supplies a canonical client IP, otherwise use the peer", () => {
+  const request = (ip, forwarded) => ({ socket: { remoteAddress: ip }, headers: { "x-forwarded-for": forwarded } });
+  const gateway = dockerGateway("Iface Destination Gateway Flags\neth0 000012AC 00000000 0001\neth0 00000000 010012AC 0003");
+  assert.equal(gateway, "172.18.0.1");
+  assert.equal(dockerGateway("eth0 00000000 00000000"), null);
+  const fromCaddy = partyClientAddress([gateway, "::1"]);
+  assert.throws(() => partyClientAddress(["*"]), /PARTY_TRUSTED_PROXIES/);
+  assert.equal(partyClientAddress()(request(gateway, "192.0.2.1")), gateway);
+  assert.equal(fromCaddy(request("172.18.0.3", "192.0.2.1")), "172.18.0.3");
+  assert.equal(fromCaddy(request("::ffff:172.18.0.1", "192.0.2.1, ::ffff:192.0.2.2 ")), "192.0.2.2");
+  assert.equal(fromCaddy(request("::1", "2001:0db8:0:0:0:0:0:1")), "2001:db8::1");
+  for (const invalid of [undefined, "", "192.0.2.1, invalid", "192.0.2.1,", "127.0.0.1:80", "fe80::1%eth0"])
+    assert.equal(fromCaddy(request(gateway, invalid)), gateway);
+});
+
+test("Caddy clients have separate room request and world boss stream limits", async t => {
+  const app = createPartyServer({ trustedProxies: ["127.0.0.1"], worldBoss: createWorldBoss() });
+  const base = await app.listen();
+  t.after(() => app.close());
+  const headers = i => ({ "x-forwarded-for": "192.0.2." + i });
+  const post = async i => {
+    const response = await fetch(base + "/rooms", { method: "POST", headers: headers(i), body: "{}" });
+    await response.text();
+    return response.status;
+  };
+  for (let i = 0; i < 60; i++) assert.equal(await post(1), 400);
+  assert.equal(await post(1), 429);
+  assert.equal(await post(2), 400);
+  const streams = [];
+  try {
+    for (let i = 0; i < 14; i++) {
+      const response = await fetch(base + "/world-boss/stream", { headers: headers(i === 13 ? 2 : 1) });
+      streams.push(response);
+      assert.equal(response.status, i === 12 ? 503 : 200);
+    }
+  } finally {
+    await Promise.all(streams.map(response => response.body.cancel()));
+  }
 });

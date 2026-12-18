@@ -1,0 +1,1683 @@
+{
+  "version": 2,
+  "manifestHash": "5d299ad15ee9b922b6bbf287a496513356c697993118a3e2fcb73148394ecd9c",
+  "silentMaps": [
+    "prt_fild08",
+    "prontera",
+    "pay_fild08",
+    "sunken_deck",
+    "payon_cave",
+    "sunken",
+    "prt_throne",
+    "prt_sewer",
+    "prontera_plaza",
+    "festival",
+    "prontera_field",
+    "payon_field",
+    "byalan_field",
+    "geffen_field",
+    "goblin_camp",
+    "goblin_pit",
+    "gef_fild08",
+    "gef_fild09_sur"
+  ],
+  "media": {
+    "portraits": {
+      "file": "packs/entry-faces-d028cadb02c41bc2.bin",
+      "sha256": "d028cadb02c41bc29bf2081afaf11dc81543af14440e31b68fa8eecc816c24e3",
+      "keys": [
+        "andre",
+        "ant_egg",
+        "baby_desert_wolf",
+        "baphomet",
+        "condor",
+        "creamy",
+        "dark_lord",
+        "deniro",
+        "doppelganger",
+        "dragon_fly",
+        "drake",
+        "drops",
+        "eclipse",
+        "eddga",
+        "fabre",
+        "giearth",
+        "goblin_king",
+        "golden_thief_bug",
+        "high_orc",
+        "hornet",
+        "kobold_leader",
+        "kraken",
+        "lunatic",
+        "mandragora",
+        "mastering",
+        "maya",
+        "maya_pet",
+        "moonlight",
+        "orc_hero",
+        "osiris",
+        "picky",
+        "piere",
+        "poring",
+        "rocker",
+        "roda_frog",
+        "savage_babe",
+        "soldier_andre",
+        "timeholder",
+        "toad",
+        "vitata",
+        "vocal"
+      ]
+    },
+    "maps": {
+      "prontera_plaza": [
+        {
+          "file": "packs/entry-prontera_plaza-2dc248a3d09875e9.bin",
+          "sha256": "2dc248a3d09875e9db57d98af967fceb4525af71c493a677c94815773ec23a58",
+          "keys": [
+            "atlas.png"
+          ]
+        },
+        {
+          "file": "packs/entry-prontera_plaza-5f7d08b35bd1758f.bin",
+          "sha256": "5f7d08b35bd1758fd538a731ea7ddbbcf1ebf947d4ca7398adb37bc04da17e8f",
+          "keys": [
+            "light.png",
+            "shadow.png",
+            "models/t0.png",
+            "models/t1.png",
+            "models/t2.png",
+            "models/t3.png",
+            "models/t4.png",
+            "models/t5.png",
+            "models/t6.png",
+            "models/t7.png",
+            "models/t8.png",
+            "models/t9.png",
+            "models/t10.png",
+            "models/t11.png",
+            "models/t12.png",
+            "models/t13.png",
+            "models/t14.png"
+          ]
+        },
+        {
+          "file": "packs/entry-prontera_plaza-2dc5de7c482d91a5.bin",
+          "sha256": "2dc5de7c482d91a5bedc84dacd310f3b720cce7165c7ce2436585caa911011f9",
+          "keys": [
+            "models/t15.png",
+            "models/t16.png",
+            "models/t17.png",
+            "models/t18.png",
+            "models/t19.png",
+            "models/t20.png",
+            "models/t21.png",
+            "models/t22.png",
+            "models/t23.png",
+            "models/t24.png",
+            "models/t25.png",
+            "models/t26.png"
+          ]
+        },
+        {
+          "file": "packs/entry-prontera_plaza-13b5e74724f8caf4.bin",
+          "sha256": "13b5e74724f8caf4681e17ded964b9ee97988167eb8e4ccb3feda335d38245e5",
+          "keys": [
+            "models/t27.png",
+            "models/t28.png",
+            "models/t29.png",
+            "models/t30.png",
+            "models/t31.png",
+            "models/t32.png",
+            "models/t33.png",
+            "models/t34.png",
+            "models/t35.png",
+            "models/t36.png",
+            "models/t37.png",
+            "models/t38.png",
+            "models/t39.png"
+          ]
+        },
+        {
+          "file": "packs/entry-prontera_plaza-446243f630d173f0.bin",
+          "sha256": "446243f630d173f05df6f4f3067ba1e23e2eefb6e4250c50fa7fec5e39c7d930",
+          "keys": [
+            "models/t40.png",
+            "models/t41.png",
+            "models/t42.png",
+            "models/t43.png",
+            "models/t44.png",
+            "models/t45.png",
+            "models/t46.png",
+            "models/t47.png",
+            "models/t48.png",
+            "models/t49.png",
+            "models/t50.png"
+          ]
+        },
+        {
+          "file": "packs/entry-prontera_plaza-f5506347afe14aa2.bin",
+          "sha256": "f5506347afe14aa2a9f2306b07d11d7bf7847c0640465432e875822a7bb15d07",
+          "keys": [
+            "models/t51.png",
+            "models/t52.png",
+            "models/t53.png",
+            "models/t54.png",
+            "models/t55.png",
+            "models/t56.png",
+            "models/t57.png",
+            "models/t58.png",
+            "models/t59.png"
+          ]
+        },
+        {
+          "file": "packs/entry-prontera_plaza-466ebd7a29de5fcb.bin",
+          "sha256": "466ebd7a29de5fcb6a82564ce25c8adc9212b24d60b7d8388734a58f43e77be8",
+          "keys": [
+            "models/t60.png",
+            "models/t61.png",
+            "models/t62.png",
+            "models/t63.png",
+            "models/t64.png",
+            "models/t65.png",
+            "models/t66.png",
+            "models/t67.png",
+            "models/t68.png",
+            "models/t69.png",
+            "models/t70.png",
+            "models/t71.png",
+            "models/t72.png",
+            "models/t73.png",
+            "models/t74.png",
+            "models/t75.png",
+            "models/t76.png",
+            "models/t77.png",
+            "models/t78.png",
+            "models/t79.png",
+            "models/t80.png",
+            "models/t81.png",
+            "models/t82.png",
+            "models/t83.png",
+            "models/t84.png",
+            "models/t85.png"
+          ]
+        },
+        {
+          "file": "packs/entry-prontera_plaza-99c48a2fcbc126d0.bin",
+          "sha256": "99c48a2fcbc126d0cf140076a6d55b39fbe505ae5b68c7cee7d0d93638d3bd47",
+          "keys": [
+            "models/t86.png",
+            "models/t87.png",
+            "models/t88.png",
+            "models/t89.png",
+            "models/t90.png",
+            "models/t91.png",
+            "models/t92.png",
+            "models/t93.png",
+            "models/t94.png",
+            "models/t95.png",
+            "models/t96.png",
+            "models/t97.png",
+            "models/t98.png",
+            "models/t99.png",
+            "models/t100.png",
+            "models/t101.png",
+            "models/t102.png",
+            "water/w0.jpg",
+            "water/w1.jpg",
+            "water/w2.jpg",
+            "water/w3.jpg",
+            "water/w4.jpg",
+            "water/w5.jpg"
+          ]
+        },
+        {
+          "file": "packs/entry-prontera_plaza-9b9ed5bf407510e8.bin",
+          "sha256": "9b9ed5bf407510e8aa79b5e22ed2e472453af839694e315c656bf1eb5611b07a",
+          "keys": [
+            "water/w6.jpg",
+            "water/w7.jpg",
+            "water/w8.jpg",
+            "water/w9.jpg",
+            "water/w10.jpg",
+            "water/w11.jpg",
+            "water/w12.jpg",
+            "water/w13.jpg",
+            "water/w14.jpg",
+            "water/w15.jpg",
+            "water/w16.jpg",
+            "water/w17.jpg",
+            "water/w18.jpg",
+            "water/w19.jpg",
+            "water/w20.jpg",
+            "water/w21.jpg",
+            "water/w22.jpg"
+          ]
+        },
+        {
+          "file": "packs/entry-prontera_plaza-e01d9000599028df.bin",
+          "sha256": "e01d9000599028df71d031ea57e14ebc03e6125ad36080cf59af7e086cc32b9a",
+          "keys": [
+            "water/w23.jpg",
+            "water/w24.jpg",
+            "water/w25.jpg",
+            "water/w26.jpg",
+            "water/w27.jpg",
+            "water/w28.jpg",
+            "water/w29.jpg",
+            "water/w30.jpg",
+            "water/w31.jpg"
+          ]
+        }
+      ],
+      "prt_fild08": [
+        {
+          "file": "packs/entry-prt_fild08-e080fb1f35c27642.bin",
+          "sha256": "e080fb1f35c27642d83b42c58bae7bd61e90a5ad8e5fef76349f3ae4c588a02a",
+          "keys": [
+            "light.png",
+            "shadow.png",
+            "models/t0.png",
+            "models/t1.png",
+            "models/t2.png",
+            "models/t3.png",
+            "models/t4.png",
+            "models/t5.png",
+            "models/t6.png",
+            "models/t7.png",
+            "models/t8.png",
+            "models/t9.png",
+            "models/t10.png",
+            "models/t11.png",
+            "models/t12.png",
+            "models/t13.png",
+            "models/t14.png",
+            "models/t15.png",
+            "models/t16.png"
+          ]
+        },
+        {
+          "file": "packs/entry-prt_fild08-dd300c2f1a13b732.bin",
+          "sha256": "dd300c2f1a13b7326a11ae1df8f67f8b49be6ebde1583a1402acbf4ce661fa29",
+          "keys": [
+            "models/t17.png",
+            "models/t18.png",
+            "models/t19.png",
+            "models/t20.png",
+            "models/t21.png",
+            "models/t22.png",
+            "models/t23.png",
+            "models/t24.png",
+            "models/t25.png",
+            "models/t26.png",
+            "models/t27.png",
+            "models/t28.png",
+            "models/t29.png",
+            "models/t30.png",
+            "models/t31.png",
+            "models/t32.png",
+            "models/t33.png",
+            "models/t34.png",
+            "models/t35.png",
+            "models/t36.png",
+            "models/t37.png",
+            "models/t38.png",
+            "models/t39.png"
+          ]
+        },
+        {
+          "file": "packs/entry-prt_fild08-99395e36301524d2.bin",
+          "sha256": "99395e36301524d2dde983d36167aeb90fdaeb55241b3e09f3ea370530b88e6b",
+          "keys": [
+            "models/t40.png",
+            "models/t41.png",
+            "models/t42.png",
+            "models/t43.png",
+            "water/w0.jpg",
+            "water/w1.jpg",
+            "water/w2.jpg",
+            "water/w3.jpg",
+            "water/w4.jpg",
+            "water/w5.jpg",
+            "water/w6.jpg",
+            "water/w7.jpg",
+            "water/w8.jpg"
+          ]
+        },
+        {
+          "file": "packs/entry-prt_fild08-2d083a0e30c7542d.bin",
+          "sha256": "2d083a0e30c7542d19bc74f0cc91e8f94dfe006b1b15af734b077ed1aa35b434",
+          "keys": [
+            "water/w9.jpg",
+            "water/w10.jpg",
+            "water/w11.jpg",
+            "water/w12.jpg",
+            "water/w13.jpg",
+            "water/w14.jpg",
+            "water/w15.jpg",
+            "water/w16.jpg",
+            "water/w17.jpg",
+            "water/w18.jpg",
+            "water/w19.jpg",
+            "water/w20.jpg",
+            "water/w21.jpg"
+          ]
+        },
+        {
+          "file": "packs/entry-prt_fild08-a1518d0471d2eda8.bin",
+          "sha256": "a1518d0471d2eda8caca611246bb7836029107925940f8ebe00c55fcb3c155f9",
+          "keys": [
+            "water/w22.jpg",
+            "water/w23.jpg",
+            "water/w24.jpg",
+            "water/w25.jpg",
+            "water/w26.jpg",
+            "water/w27.jpg",
+            "water/w28.jpg",
+            "water/w29.jpg",
+            "water/w30.jpg",
+            "water/w31.jpg"
+          ]
+        }
+      ]
+    },
+    "morePortraits": [
+      {
+        "file": "packs/entry-faces-810317197f85a363.bin",
+        "sha256": "810317197f85a3639f50da4e2db0610182946b91c5c48a4e4d6e9d8a1d187965",
+        "keys": [
+          "abysmal_knight",
+          "alarm",
+          "ancient_mummy",
+          "angeling",
+          "angeling_pet",
+          "argiope",
+          "argos",
+          "armaia",
+          "baby_desert_wolf_acc",
+          "baby_desert_wolf_pet",
+          "bacsojin",
+          "baphomet_jr",
+          "bigfoot",
+          "bon_gun",
+          "bon_gun_acc",
+          "bon_gun_pet",
+          "c_tower_manager",
+          "cat_o_nine_tail",
+          "cat_o_nine_tail_pet",
+          "chonchon",
+          "chung_e",
+          "clock",
+          "coco",
+          "cornutus",
+          "cramp",
+          "dancing_dragon",
+          "dark_snake_lord",
+          "dark_snake_lord_pet",
+          "deviace",
+          "deviling",
+          "deviruchi",
+          "dokebi",
+          "dokebi_acc",
+          "dokebi_pet",
+          "dragon_tail",
+          "drainliar",
+          "drops_acc",
+          "drops_pet",
+          "elder",
+          "elder_willow",
+          "erend",
+          "familiar",
+          "familiar_pet",
+          "flora",
+          "ghostring",
+          "ghoul",
+          "goblin",
+          "goblin_2",
+          "goblin_3",
+          "goblin_4",
+          "goblin_5",
+          "goblin_archer",
+          "goblin_leader",
+          "goblin_leader_pet",
+          "greatest_general",
+          "homun_vanilmirth",
+          "horong",
+          "hunter_fly",
+          "hydra",
+          "hyegun",
+          "hyegun_pet",
+          "iron_fist",
+          "isis",
+          "kapha",
+          "kavac",
+          "khalitzburg",
+          "killer_mantis",
+          "king_dramoh",
+          "kobold",
+          "kobold_2",
+          "kobold_3",
+          "kobold_archer",
+          "kobold_banner",
+          "kraken_leg",
+          "kukre",
+          "lab_assassin",
+          "lab_blacksmith",
+          "lab_hunter",
+          "lab_knight",
+          "lab_priest",
+          "lab_wizard",
+          "leaf_cat",
+          "live_peach_tree",
+          "lunatic_acc",
+          "lunatic_pet",
+          "mantis",
+          "marina",
+          "marine_sphere",
+          "marionette",
+          "marse",
+          "mastering_pet",
+          "matyr",
+          "maya_enraged",
+          "merman",
+          "mimic",
+          "moonlight_pet",
+          "mummy",
+          "munak",
+          "munak_acc",
+          "munak_pet",
+          "nightmare",
+          "nine_tail"
+        ]
+      },
+      {
+        "file": "packs/entry-faces-14eb55c707d062e2.bin",
+        "sha256": "14eb55c707d062e20229f7c83031ef85802c0373f64348be876ce7aee47b07e6",
+        "keys": [
+          "nine_tail_pet",
+          "npc_bishop",
+          "npc_butler",
+          "npc_cook",
+          "npc_counselor",
+          "npc_dead1",
+          "npc_dead2",
+          "npc_dead3",
+          "npc_dead4",
+          "npc_dead5",
+          "npc_dead6",
+          "npc_guard",
+          "npc_jester",
+          "npc_jeweler",
+          "npc_kafra",
+          "npc_king",
+          "npc_king_hurt",
+          "npc_knight",
+          "npc_lab_director",
+          "npc_lady",
+          "npc_lady2",
+          "npc_lantern_girl",
+          "npc_librarian",
+          "npc_maid",
+          "npc_minister",
+          "npc_minstrel",
+          "npc_noble",
+          "npc_noble2",
+          "npc_petkeeper",
+          "npc_postman",
+          "npc_prince",
+          "npc_prince2",
+          "npc_princess",
+          "npc_princess_traveler",
+          "npc_royalguard",
+          "npc_smith",
+          "npc_stylist",
+          "npc_tower",
+          "npc_vending",
+          "npc_vendor",
+          "npc_weapons",
+          "obeaune",
+          "orc_archer",
+          "orc_baby",
+          "orc_lady",
+          "orc_skeleton",
+          "orc_warrior",
+          "peco_egg",
+          "penomena",
+          "petite",
+          "petite_acc",
+          "petite_pet",
+          "petite_sky",
+          "phen",
+          "picky_acc",
+          "picky_pet",
+          "pirate_skel",
+          "plankton",
+          "poison_spore",
+          "poison_spore_acc",
+          "poison_spore_pet",
+          "poporing",
+          "poporing_acc",
+          "poporing_pet",
+          "poring_acc",
+          "poring_pet",
+          "punk",
+          "pupa",
+          "rawrel",
+          "rice_cake_boy",
+          "rideword",
+          "rocker_acc",
+          "rocker_pet",
+          "savage_babe_acc",
+          "savage_babe_pet",
+          "side_winder",
+          "skel_archer",
+          "skel_soldier",
+          "skeleton",
+          "skeleton_general",
+          "smokie",
+          "smokie_acc",
+          "smokie_pet",
+          "snake",
+          "sohee",
+          "sohee_acc",
+          "sohee_pet",
+          "spore",
+          "spore_acc",
+          "spore_pet",
+          "spring_rabbit",
+          "steam_goblin",
+          "stem_worm",
+          "stone_shooter",
+          "strouf",
+          "summon_mandragora",
+          "sword_fish",
+          "t3_caster",
+          "t3_totem",
+          "tarou",
+          "tarou_bite",
+          "tarou_burrow",
+          "tarou_plague",
+          "the_paper",
+          "thief_bug",
+          "thief_bug_egg",
+          "thief_bug_female",
+          "vadon",
+          "vagabond_wolf"
+        ]
+      },
+      {
+        "file": "packs/entry-faces-f5b6deca73cb88ab.bin",
+        "sha256": "f5b6deca73cb88ab2cfc27f68945496cd1dfb505ed3471e16526b579b96c7be1",
+        "keys": [
+          "wanderer",
+          "whikebain",
+          "whisper",
+          "whisper_acc",
+          "whisper_pet",
+          "willow",
+          "willow_pet",
+          "wolf",
+          "wooden_golem",
+          "worm_tail",
+          "wraith",
+          "ygnizem",
+          "zombie"
+        ]
+      }
+    ],
+    "rewards": {
+      "file": "packs/entry-rewards-bdeb0bc81a47a86d.bin",
+      "sha256": "bdeb0bc81a47a86d840195106dbdbe7332f6319f15fef4db0fc8bd252694a6ea",
+      "keys": [
+        "items/9009.png",
+        "items/2234.png",
+        "items/2235.png",
+        "items/2615.png",
+        "cards/4146.png",
+        "cards/4147.png"
+      ]
+    },
+    "items": {
+      "file": "packs/entry-items-4670f9ceadeef345.bin",
+      "sha256": "4670f9ceadeef3457d8b7c9671edf712b49faabe391c49359ebe10073a1542b4",
+      "keys": [
+        "items/501.png",
+        "items/502.png",
+        "items/503.png",
+        "items/504.png",
+        "items/505.png",
+        "items/506.png",
+        "items/522.png",
+        "items/525.png",
+        "items/526.png",
+        "items/545.png",
+        "items/546.png",
+        "items/547.png",
+        "items/554.png",
+        "items/607.png",
+        "items/645.png",
+        "items/656.png",
+        "items/657.png",
+        "items/686.png",
+        "items/715.png",
+        "items/717.png",
+        "items/944.png",
+        "items/984.png",
+        "items/985.png",
+        "items/1010.png",
+        "items/1011.png",
+        "items/1101.png",
+        "items/1104.png",
+        "items/1105.png",
+        "items/1107.png",
+        "items/1108.png",
+        "items/1110.png",
+        "items/1117.png",
+        "items/1118.png",
+        "items/1124.png",
+        "items/1125.png",
+        "items/1126.png",
+        "items/1127.png",
+        "items/1128.png",
+        "items/1131.png",
+        "items/1133.png",
+        "items/1135.png",
+        "items/1138.png",
+        "items/1152.png",
+        "items/1158.png",
+        "items/1163.png",
+        "items/1166.png",
+        "items/1189.png",
+        "items/1201.png",
+        "items/1202.png",
+        "items/1207.png",
+        "items/1208.png",
+        "items/1209.png",
+        "items/1210.png",
+        "items/1213.png",
+        "items/1214.png",
+        "items/1216.png",
+        "items/1217.png",
+        "items/1218.png",
+        "items/1219.png",
+        "items/1220.png",
+        "items/1221.png",
+        "items/1222.png",
+        "items/1228.png",
+        "items/1234.png",
+        "items/1250.png",
+        "items/1252.png",
+        "items/1253.png",
+        "items/1254.png",
+        "items/1256.png",
+        "items/1258.png",
+        "items/1261.png",
+        "items/1262.png",
+        "items/1265.png",
+        "items/1277.png",
+        "items/1301.png",
+        "items/1302.png",
+        "items/1304.png",
+        "items/1309.png",
+        "items/1351.png",
+        "items/1352.png",
+        "items/1355.png",
+        "items/1370.png",
+        "items/1377.png",
+        "items/1401.png",
+        "items/1402.png",
+        "items/1405.png",
+        "items/1407.png",
+        "items/1408.png",
+        "items/1409.png",
+        "items/1413.png",
+        "items/1416.png",
+        "items/1452.png",
+        "items/1460.png",
+        "items/1461.png",
+        "items/1466.png",
+        "items/1477.png",
+        "items/1479.png",
+        "items/1501.png",
+        "items/1502.png",
+        "items/1504.png",
+        "items/1505.png",
+        "items/1506.png",
+        "items/1508.png",
+        "items/1511.png",
+        "items/1513.png",
+        "items/1517.png",
+        "items/1518.png",
+        "items/1519.png",
+        "items/1524.png",
+        "items/1525.png",
+        "items/1528.png",
+        "items/1530.png",
+        "items/1550.png",
+        "items/1553.png",
+        "items/1555.png",
+        "items/1557.png",
+        "items/1558.png",
+        "items/1601.png",
+        "items/1602.png",
+        "items/1604.png",
+        "items/1607.png",
+        "items/1610.png",
+        "items/1612.png",
+        "items/1613.png",
+        "items/1648.png",
+        "items/1663.png",
+        "items/1701.png",
+        "items/1702.png",
+        "items/1704.png",
+        "items/1707.png",
+        "items/1708.png",
+        "items/1710.png",
+        "items/1711.png",
+        "items/1718.png",
+        "items/1722.png",
+        "items/1724.png",
+        "items/1734.png",
+        "items/1801.png",
+        "items/1803.png",
+        "items/1805.png",
+        "items/1806.png",
+        "items/1809.png",
+        "items/1812.png",
+        "items/1813.png",
+        "items/1901.png",
+        "items/1905.png",
+        "items/1909.png",
+        "items/1913.png",
+        "items/1950.png",
+        "items/1954.png",
+        "items/1958.png",
+        "items/1964.png",
+        "items/2101.png",
+        "items/2102.png",
+        "items/2103.png",
+        "items/2104.png",
+        "items/2107.png",
+        "items/2108.png",
+        "items/2110.png",
+        "items/2114.png",
+        "items/2115.png",
+        "items/2116.png",
+        "items/2124.png",
+        "items/2201.png",
+        "items/2203.png",
+        "items/2205.png",
+        "items/2206.png",
+        "items/2207.png",
+        "items/2208.png",
+        "items/2209.png",
+        "items/2210.png",
+        "items/2211.png",
+        "items/2212.png",
+        "items/2213.png",
+        "items/2214.png",
+        "items/2220.png",
+        "items/2221.png",
+        "items/2226.png",
+        "items/2227.png",
+        "items/2244.png",
+        "items/2245.png",
+        "items/2246.png",
+        "items/2247.png",
+        "items/2248.png",
+        "items/2250.png",
+        "items/2251.png",
+        "items/2252.png",
+        "items/2253.png",
+        "items/2254.png",
+        "items/2255.png",
+        "items/2256.png",
+        "items/2257.png",
+        "items/2260.png",
+        "items/2262.png",
+        "items/2263.png",
+        "items/2264.png",
+        "items/2265.png",
+        "items/2268.png",
+        "items/2270.png",
+        "items/2272.png",
+        "items/2274.png",
+        "items/2275.png",
+        "items/2276.png",
+        "items/2277.png",
+        "items/2280.png",
+        "items/2282.png",
+        "items/2285.png",
+        "items/2286.png",
+        "items/2287.png",
+        "items/2288.png",
+        "items/2289.png",
+        "items/2291.png",
+        "items/2292.png",
+        "items/2296.png",
+        "items/2297.png",
+        "items/2298.png",
+        "items/2299.png",
+        "items/2301.png",
+        "items/2302.png",
+        "items/2303.png",
+        "items/2304.png",
+        "items/2305.png",
+        "items/2306.png",
+        "items/2307.png",
+        "items/2308.png",
+        "items/2310.png",
+        "items/2311.png",
+        "items/2314.png",
+        "items/2316.png",
+        "items/2320.png",
+        "items/2321.png",
+        "items/2322.png",
+        "items/2323.png",
+        "items/2324.png",
+        "items/2328.png",
+        "items/2329.png",
+        "items/2330.png",
+        "items/2333.png",
+        "items/2335.png",
+        "items/2336.png",
+        "items/2337.png",
+        "items/2353.png",
+        "items/2355.png",
+        "items/2357.png",
+        "items/2359.png",
+        "items/2367.png",
+        "items/2399.png",
+        "items/2401.png",
+        "items/2402.png",
+        "items/2403.png",
+        "items/2404.png",
+        "items/2405.png",
+        "items/2406.png",
+        "items/2410.png",
+        "items/2411.png",
+        "items/2418.png",
+        "items/2419.png",
+        "items/2420.png",
+        "items/2424.png",
+        "items/2501.png",
+        "items/2502.png",
+        "items/2503.png",
+        "items/2504.png",
+        "items/2505.png",
+        "items/2506.png",
+        "items/2507.png",
+        "items/2509.png",
+        "items/2511.png",
+        "items/2515.png",
+        "items/2526.png",
+        "items/2527.png",
+        "items/2553.png",
+        "items/2601.png",
+        "items/2602.png",
+        "items/2603.png",
+        "items/2604.png",
+        "items/2605.png",
+        "items/2607.png",
+        "items/2608.png",
+        "items/2609.png",
+        "items/2610.png",
+        "items/2611.png",
+        "items/2612.png",
+        "items/2614.png",
+        "items/2616.png",
+        "items/2617.png",
+        "items/2619.png",
+        "items/2620.png",
+        "items/2623.png",
+        "items/2625.png",
+        "items/2626.png",
+        "items/2627.png",
+        "items/2629.png",
+        "items/2630.png",
+        "items/2666.png",
+        "items/2678.png",
+        "items/2679.png",
+        "items/2700.png",
+        "items/2708.png",
+        "items/2715.png",
+        "items/2986.png",
+        "items/5008.png",
+        "items/5010.png",
+        "items/5012.png",
+        "items/5013.png",
+        "items/5017.png",
+        "items/5019.png",
+        "items/5035.png",
+        "items/5038.png",
+        "items/5046.png",
+        "items/5062.png",
+        "items/5064.png",
+        "items/5087.png",
+        "items/5088.png",
+        "items/5089.png",
+        "items/5090.png",
+        "items/5092.png",
+        "items/5098.png",
+        "items/5113.png",
+        "items/5126.png",
+        "items/5132.png",
+        "items/5149.png",
+        "items/5167.png",
+        "items/5177.png",
+        "items/5213.png",
+        "items/5214.png",
+        "items/5252.png",
+        "items/5254.png",
+        "items/5255.png",
+        "items/5285.png",
+        "items/5312.png",
+        "items/5360.png",
+        "items/5364.png",
+        "items/5366.png",
+        "items/5367.png",
+        "items/5370.png",
+        "items/5380.png",
+        "items/5411.png",
+        "items/5451.png",
+        "items/5452.png",
+        "items/5453.png",
+        "items/5464.png",
+        "items/5473.png",
+        "items/5498.png",
+        "items/5504.png",
+        "items/5508.png",
+        "items/5527.png",
+        "items/5528.png",
+        "items/5531.png",
+        "items/5554.png",
+        "items/5678.png",
+        "items/5867.png",
+        "items/5870.png",
+        "items/5911.png",
+        "items/6481.png",
+        "items/6599.png",
+        "items/6600.png",
+        "items/7019.png",
+        "items/7058.png",
+        "items/7164.png",
+        "items/7308.png",
+        "items/7433.png",
+        "items/7555.png",
+        "items/7619.png",
+        "items/7620.png",
+        "items/9001.png",
+        "items/9002.png",
+        "items/9003.png",
+        "items/9004.png",
+        "items/9005.png",
+        "items/9010.png",
+        "items/9011.png",
+        "items/9012.png",
+        "items/9013.png",
+        "items/9015.png",
+        "items/9018.png",
+        "items/9019.png",
+        "items/9020.png",
+        "items/9022.png",
+        "items/9025.png",
+        "items/9045.png",
+        "items/9046.png",
+        "items/9069.png",
+        "items/9088.png",
+        "items/9093.png",
+        "items/9095.png",
+        "items/9096.png",
+        "items/9103.png",
+        "items/9112.png",
+        "items/9138.png",
+        "items/9148.png",
+        "items/10003.png",
+        "items/10005.png",
+        "items/10007.png",
+        "items/10008.png",
+        "items/10011.png",
+        "items/10012.png",
+        "items/10013.png",
+        "items/10014.png",
+        "items/10015.png",
+        "items/10016.png",
+        "items/10017.png",
+        "items/10019.png",
+        "items/10020.png",
+        "items/10023.png",
+        "items/10027.png",
+        "items/10028.png",
+        "items/10031.png",
+        "items/10040.png",
+        "items/11723.png",
+        "items/12016.png",
+        "items/12114.png",
+        "items/12202.png",
+        "items/12203.png",
+        "items/12204.png",
+        "items/12205.png",
+        "items/12206.png",
+        "items/12207.png",
+        "items/12215.png",
+        "items/12216.png",
+        "items/12219.png",
+        "items/12220.png",
+        "items/12259.png",
+        "items/12279.png",
+        "items/12299.png",
+        "items/12303.png",
+        "items/12315.png",
+        "items/13001.png",
+        "items/13006.png",
+        "items/13007.png",
+        "items/13011.png",
+        "items/13030.png",
+        "items/13046.png",
+        "items/13101.png",
+        "items/13104.png",
+        "items/13150.png",
+        "items/13151.png",
+        "items/13152.png",
+        "items/13156.png",
+        "items/13160.png",
+        "items/13301.png",
+        "items/13303.png",
+        "items/13420.png",
+        "items/13435.png",
+        "items/18555.png",
+        "items/18655.png",
+        "items/18677.png",
+        "items/18691.png",
+        "items/18703.png",
+        "items/18707.png",
+        "items/18713.png",
+        "items/18718.png",
+        "items/18725.png",
+        "items/18753.png",
+        "items/18893.png",
+        "items/19023.png",
+        "items/19040.png",
+        "items/19103.png",
+        "items/19465.png",
+        "items/19998.png",
+        "items/19999.png",
+        "items/20033.png",
+        "items/20081.png",
+        "items/20110.png",
+        "items/20450.png",
+        "items/20490.png",
+        "items/20813.png",
+        "items/22682.png",
+        "items/22847.png",
+        "items/25759.png",
+        "items/25761.png",
+        "items/25764.png",
+        "items/28560.png",
+        "items/31123.png",
+        "items/31766.png",
+        "items/31798.png",
+        "items/31799.png",
+        "items/31865.png",
+        "items/49001.png",
+        "items/49002.png",
+        "items/49003.png",
+        "items/400374.png",
+        "items/400633.png",
+        "items/400725.png",
+        "items/400745.png",
+        "items/400919.png",
+        "items/400965.png",
+        "items/410212.png",
+        "items/410229.png",
+        "items/420225.png"
+      ]
+    },
+    "cards": [
+      {
+        "file": "packs/entry-cards-68f7c6a02c0d1bde.bin",
+        "sha256": "68f7c6a02c0d1bde404f58e07f2a3b4faa2ef6a88053d2bc572848f3627b729b",
+        "keys": [
+          "cards/4001.png",
+          "cards/4002.png",
+          "cards/4003.png",
+          "cards/4004.png",
+          "cards/4006.png",
+          "cards/4007.png",
+          "cards/4008.png",
+          "cards/4009.png",
+          "cards/4010.png",
+          "cards/4012.png",
+          "cards/4014.png",
+          "cards/4015.png",
+          "cards/4016.png",
+          "cards/4017.png",
+          "cards/4019.png",
+          "cards/4020.png",
+          "cards/4021.png",
+          "cards/4022.png",
+          "cards/4023.png",
+          "cards/4024.png",
+          "cards/4025.png",
+          "cards/4026.png",
+          "cards/4027.png",
+          "cards/4028.png",
+          "cards/4029.png",
+          "cards/4030.png",
+          "cards/4033.png",
+          "cards/4034.png",
+          "cards/4035.png",
+          "cards/4037.png"
+        ]
+      },
+      {
+        "file": "packs/entry-cards-fdd55a14850b9ff2.bin",
+        "sha256": "fdd55a14850b9ff2b4237bfa63fc182d3671dd98242955229580931bf0c04018",
+        "keys": [
+          "cards/4038.png",
+          "cards/4040.png",
+          "cards/4041.png",
+          "cards/4044.png",
+          "cards/4047.png",
+          "cards/4048.png",
+          "cards/4049.png",
+          "cards/4052.png",
+          "cards/4054.png",
+          "cards/4055.png",
+          "cards/4060.png",
+          "cards/4061.png",
+          "cards/4066.png",
+          "cards/4069.png",
+          "cards/4073.png",
+          "cards/4074.png",
+          "cards/4075.png",
+          "cards/4077.png",
+          "cards/4079.png",
+          "cards/4080.png",
+          "cards/4084.png",
+          "cards/4085.png",
+          "cards/4086.png",
+          "cards/4089.png",
+          "cards/4090.png",
+          "cards/4091.png",
+          "cards/4093.png",
+          "cards/4094.png",
+          "cards/4095.png",
+          "cards/4098.png",
+          "cards/4100.png",
+          "cards/4102.png",
+          "cards/4103.png",
+          "cards/4110.png"
+        ]
+      },
+      {
+        "file": "packs/entry-cards-94b69e152f80f393.bin",
+        "sha256": "94b69e152f80f393e60608a06eb39543406ddf17beec10bd4e25be0158318215",
+        "keys": [
+          "cards/4111.png",
+          "cards/4113.png",
+          "cards/4114.png",
+          "cards/4115.png",
+          "cards/4117.png",
+          "cards/4118.png",
+          "cards/4120.png",
+          "cards/4122.png",
+          "cards/4123.png",
+          "cards/4125.png",
+          "cards/4127.png",
+          "cards/4128.png",
+          "cards/4129.png",
+          "cards/4131.png",
+          "cards/4136.png",
+          "cards/4137.png",
+          "cards/4140.png",
+          "cards/4142.png",
+          "cards/4143.png",
+          "cards/4144.png",
+          "cards/4155.png",
+          "cards/4156.png",
+          "cards/4157.png",
+          "cards/4159.png",
+          "cards/4166.png",
+          "cards/4168.png",
+          "cards/4172.png",
+          "cards/4174.png",
+          "cards/4178.png",
+          "cards/4179.png",
+          "cards/4183.png",
+          "cards/4185.png",
+          "cards/4190.png"
+        ]
+      },
+      {
+        "file": "packs/entry-cards-f4c475be20e6d65b.bin",
+        "sha256": "f4c475be20e6d65ba9ed8bebc8905fbfae0a48c36668b1e0d27e2fa434c65d5f",
+        "keys": [
+          "cards/4195.png",
+          "cards/4197.png",
+          "cards/4199.png",
+          "cards/4204.png",
+          "cards/4210.png",
+          "cards/4211.png",
+          "cards/4212.png",
+          "cards/4217.png",
+          "cards/4221.png",
+          "cards/4224.png",
+          "cards/4225.png",
+          "cards/4227.png",
+          "cards/4229.png",
+          "cards/4239.png",
+          "cards/4244.png",
+          "cards/4251.png",
+          "cards/4255.png",
+          "cards/4256.png",
+          "cards/4259.png",
+          "cards/4266.png",
+          "cards/4283.png",
+          "cards/4287.png",
+          "cards/4290.png",
+          "cards/4291.png",
+          "cards/4292.png",
+          "cards/4296.png",
+          "cards/4299.png",
+          "cards/4301.png",
+          "cards/4306.png",
+          "cards/4313.png",
+          "cards/4314.png",
+          "cards/4322.png"
+        ]
+      },
+      {
+        "file": "packs/entry-cards-718fe69ab19124d7.bin",
+        "sha256": "718fe69ab19124d7aeecc2cd53ddbc656435e71621aa11e1592147015712b26e",
+        "keys": [
+          "cards/4328.png",
+          "cards/4330.png",
+          "cards/4372.png",
+          "cards/4375.png",
+          "cards/4524.png",
+          "cards/4525.png",
+          "cards/4625.png",
+          "cards/4626.png",
+          "cards/300297.png"
+        ]
+      }
+    ],
+    "banners": {
+      "file": "packs/entry-banners-9b68b64f0330c15a.bin",
+      "sha256": "9b68b64f0330c15a6d4bc1a6e58cae8f534c51d030b4426da5fc9a6d99fdd3dc",
+      "keys": [
+        "stages/prontera.jpg",
+        "stages/ant_hell.jpg"
+      ]
+    },
+    "selection": {
+      "roster": {
+        "file": "packs/entry-roster-88587cc980cc3a51.bin",
+        "sha256": "88587cc980cc3a51102827947f0ef51f43654d91532ead9bbb146b3bf7671a36",
+        "keys": [
+          "parts"
+        ]
+      },
+      "poses": {
+        "acolyte": {
+          "file": "packs/entry-pose-143568558e9acc0e.bin",
+          "sha256": "143568558e9acc0e643d8d6bdfba2ab9cca9458d07b86171c14219e4119134e6",
+          "keys": [
+            "parts"
+          ]
+        },
+        "alchemist": {
+          "file": "packs/entry-pose-72abe33da1964345.bin",
+          "sha256": "72abe33da1964345935270577c0df56c5dccce6a2f27531557ec126570d993b2",
+          "keys": [
+            "parts"
+          ]
+        },
+        "archer": {
+          "file": "packs/entry-pose-cb65973adc377924.bin",
+          "sha256": "cb65973adc377924d0b34d8fdd59018c35b1cb5a6461b9d8dc1511e9fb1b3d75",
+          "keys": [
+            "parts"
+          ]
+        },
+        "assassin_cross": {
+          "file": "packs/entry-pose-a88825daae94b03a.bin",
+          "sha256": "a88825daae94b03a2882c8a2d618c8269d3ad2204690d542a91a2cab28b87595",
+          "keys": [
+            "parts"
+          ]
+        },
+        "assassin": {
+          "file": "packs/entry-pose-4b1641e196c5ecb1.bin",
+          "sha256": "4b1641e196c5ecb194e5c2683219b077a1c2be72c39f9797fb29aca49782c377",
+          "keys": [
+            "parts"
+          ]
+        },
+        "bard": {
+          "file": "packs/entry-pose-9a76ca2cccec2199.bin",
+          "sha256": "9a76ca2cccec21997812bafbc76b7668ed99b70ecb0476e1b8b46181a2448093",
+          "keys": [
+            "parts"
+          ]
+        },
+        "blacksmith": {
+          "file": "packs/entry-pose-6023919393b2eec6.bin",
+          "sha256": "6023919393b2eec68e056ff9f3ec2d7fadbe80baa0c622299bb484b19e2775f7",
+          "keys": [
+            "parts"
+          ]
+        },
+        "champion": {
+          "file": "packs/entry-pose-774cfdc5f336860f.bin",
+          "sha256": "774cfdc5f336860f7ba17694cabc79dacfbabddc064db58e0df0ec54e8e8048c",
+          "keys": [
+            "parts"
+          ]
+        },
+        "clown": {
+          "file": "packs/entry-pose-017a702e4df42ce2.bin",
+          "sha256": "017a702e4df42ce2b203ed83e78abcb3dbf798e8a3208db5fcb95cf0f4320c09",
+          "keys": [
+            "parts"
+          ]
+        },
+        "creator": {
+          "file": "packs/entry-pose-af972bd8947d6d88.bin",
+          "sha256": "af972bd8947d6d881c7727a9878fd108f95ba3f1634040fe51aeb6ff7e069e0f",
+          "keys": [
+            "parts"
+          ]
+        },
+        "crusader": {
+          "file": "packs/entry-pose-4db975b39a9dbcd2.bin",
+          "sha256": "4db975b39a9dbcd281901d86e14006f38f94aac68e1676dc810c4a94907183d8",
+          "keys": [
+            "parts"
+          ]
+        },
+        "crusader_peco": {
+          "file": "packs/entry-pose-77241102a4a4f5d9.bin",
+          "sha256": "77241102a4a4f5d93528a4efb311f7a024c467ab64e6f94bce0c6b6bf3be1d80",
+          "keys": [
+            "parts"
+          ]
+        },
+        "gunslinger": {
+          "file": "packs/entry-pose-9e51b04a4a3eb4e5.bin",
+          "sha256": "9e51b04a4a3eb4e55202a2e3116560a6c943f4d39fa95494ae40fc518e61ca70",
+          "keys": [
+            "parts"
+          ]
+        },
+        "gypsy": {
+          "file": "packs/entry-pose-0caf11bf21277239.bin",
+          "sha256": "0caf11bf212772392130904ced7b9aa5ba4867f55d85cb0625261ad37f679af5",
+          "keys": [
+            "parts"
+          ]
+        },
+        "high_priest": {
+          "file": "packs/entry-pose-027263a1593c94fd.bin",
+          "sha256": "027263a1593c94fd794129dcd9d98ba7eb26cdee972d7acff2985fa15f28e84b",
+          "keys": [
+            "parts"
+          ]
+        },
+        "high_wizard": {
+          "file": "packs/entry-pose-b299e22ff9348bbc.bin",
+          "sha256": "b299e22ff9348bbc5e6396761d40ae2fffb1c7c144a4d4e5e8d79be2a605d0f9",
+          "keys": [
+            "parts"
+          ]
+        },
+        "hunter": {
+          "file": "packs/entry-pose-c8b4041a1f6ad7a6.bin",
+          "sha256": "c8b4041a1f6ad7a68f283560fa700afc4273eace62396d75074334a46bbca025",
+          "keys": [
+            "parts"
+          ]
+        },
+        "knight": {
+          "file": "packs/entry-pose-ed85e51303605fd5.bin",
+          "sha256": "ed85e51303605fd5841fb50fe74764aa4156bb813e70f60ffab50c517f1ff9fa",
+          "keys": [
+            "parts"
+          ]
+        },
+        "knight_peco": {
+          "file": "packs/entry-pose-6da367569a31bb4b.bin",
+          "sha256": "6da367569a31bb4bc0ce4071b62df92c9da66b469b26b5f1009c5c2d307972ea",
+          "keys": [
+            "parts"
+          ]
+        },
+        "lord_knight": {
+          "file": "packs/entry-pose-1ac4d55f3a38e098.bin",
+          "sha256": "1ac4d55f3a38e0984c0f403bab65eee975de7224eec14985fc525665e83f1846",
+          "keys": [
+            "parts"
+          ]
+        },
+        "lord_knight_peco": {
+          "file": "packs/entry-pose-34d0fdff777e323e.bin",
+          "sha256": "34d0fdff777e323e16752244f601fb4a6ca37ca52089812608521ad2d88501d4",
+          "keys": [
+            "parts"
+          ]
+        },
+        "mage": {
+          "file": "packs/entry-pose-d9b505461cd186ac.bin",
+          "sha256": "d9b505461cd186acd9ee40ba66c12e6d36426b87cb627a22ea4d6972852630e8",
+          "keys": [
+            "parts"
+          ]
+        },
+        "merchant": {
+          "file": "packs/entry-pose-5a1cf13ae26b62f8.bin",
+          "sha256": "5a1cf13ae26b62f83f7bda26095aaf126ae6b8b63e07946e28c22301675c50dd",
+          "keys": [
+            "parts"
+          ]
+        },
+        "monk": {
+          "file": "packs/entry-pose-2f798aff7f3b9f3b.bin",
+          "sha256": "2f798aff7f3b9f3b132c773a274b707c777d82d15cd8d6d5aef64f28234dbe9e",
+          "keys": [
+            "parts"
+          ]
+        },
+        "ninja": {
+          "file": "packs/entry-pose-e6bbf7df15d2af71.bin",
+          "sha256": "e6bbf7df15d2af7169e82cdfb2671816eafbd81ad6fa9b15eb4648af1f84fdd0",
+          "keys": [
+            "parts"
+          ]
+        },
+        "paladin": {
+          "file": "packs/entry-pose-53046f980d6984f0.bin",
+          "sha256": "53046f980d6984f053ca4f0463e669431ac0af77f06887c1a741e037046994c7",
+          "keys": [
+            "parts"
+          ]
+        },
+        "paladin_peco": {
+          "file": "packs/entry-pose-0f992ff5db1a053e.bin",
+          "sha256": "0f992ff5db1a053e6d7bb827420984579f4ef632315dd504013cbafb053e7743",
+          "keys": [
+            "parts"
+          ]
+        },
+        "priest": {
+          "file": "packs/entry-pose-1643b2401af89703.bin",
+          "sha256": "1643b2401af897038a490e25c8a4ec0ebc2a0d03ea9eee61322da21750b50e99",
+          "keys": [
+            "parts"
+          ]
+        },
+        "professor": {
+          "file": "packs/entry-pose-bc4a3c88e4f43ea8.bin",
+          "sha256": "bc4a3c88e4f43ea8dbdf995d721a4b748f46489664aa6d3bc6ceed9d09a3b6bb",
+          "keys": [
+            "parts"
+          ]
+        },
+        "rogue": {
+          "file": "packs/entry-pose-e765d6f792367719.bin",
+          "sha256": "e765d6f7923677196faab4da57b4303a7bedeb70838e30a03c591989348cdcc5",
+          "keys": [
+            "parts"
+          ]
+        },
+        "sage": {
+          "file": "packs/entry-pose-350d0b04d2e3cf18.bin",
+          "sha256": "350d0b04d2e3cf183e4ae0e8d5d995e53e46768ffddfc1eb075621a03cf638d2",
+          "keys": [
+            "parts"
+          ]
+        },
+        "sniper": {
+          "file": "packs/entry-pose-42661c7a55c3f430.bin",
+          "sha256": "42661c7a55c3f430e4ceb85128d97a5c9d99a6bae9bc4aaafe3de036c1051a0c",
+          "keys": [
+            "parts"
+          ]
+        },
+        "soul_linker": {
+          "file": "packs/entry-pose-e5855a5cb9607f82.bin",
+          "sha256": "e5855a5cb9607f82059ef5b1cc9ac058afd3dfc55a630555c14fb6c9c30d6eee",
+          "keys": [
+            "parts"
+          ]
+        },
+        "stalker": {
+          "file": "packs/entry-pose-571072e04fbedee7.bin",
+          "sha256": "571072e04fbedee78aa98590a101b4c52292039328e195838b3d53cc903df508",
+          "keys": [
+            "parts"
+          ]
+        },
+        "star_gladiator": {
+          "file": "packs/entry-pose-0e63ecb9cfdbbfde.bin",
+          "sha256": "0e63ecb9cfdbbfde0133d8de0e1cb29498564822362d8324c84532b592a6069e",
+          "keys": [
+            "parts"
+          ]
+        },
+        "swordsman": {
+          "file": "packs/entry-pose-a296f4c0f0b651da.bin",
+          "sha256": "a296f4c0f0b651da52542403e6630017eb6adf91f5b946913536fcd525aa79de",
+          "keys": [
+            "parts"
+          ]
+        },
+        "taekwon": {
+          "file": "packs/entry-pose-0d296e8a457bd8d5.bin",
+          "sha256": "0d296e8a457bd8d5f97ddec4d1bd7074d738ecf2321911a5005c35a799fda92d",
+          "keys": [
+            "parts"
+          ]
+        },
+        "thief": {
+          "file": "packs/entry-pose-dca8a53afdc11969.bin",
+          "sha256": "dca8a53afdc1196965afabaf29c62464c0e8fa9cbabe2262173d024537661795",
+          "keys": [
+            "parts"
+          ]
+        },
+        "whitesmith": {
+          "file": "packs/entry-pose-13bdd0a285614f53.bin",
+          "sha256": "13bdd0a285614f5307fb5f19d170eac0a99d00a379a527140c9638d17c9bf12b",
+          "keys": [
+            "parts"
+          ]
+        },
+        "wizard": {
+          "file": "packs/entry-pose-3a2f623e6f0a5ec7.bin",
+          "sha256": "3a2f623e6f0a5ec7daa9159a2ab3310c4f73d7068bc8ed0aed6b90ddd6a49fd8",
+          "keys": [
+            "parts"
+          ]
+        },
+        "cart": {
+          "file": "packs/entry-pose-5f763b2992012103.bin",
+          "sha256": "5f763b2992012103bc7932b8c20466fa4ed25a2aa18e152b3c1b81784334b982",
+          "keys": [
+            "parts"
+          ]
+        },
+        "acc_f": {
+          "file": "packs/entry-pose-e0d9e60634bb3c9c.bin",
+          "sha256": "e0d9e60634bb3c9cc2f85377415b0bd3b398161e1e5fb46793a0b69202d51e40",
+          "keys": [
+            "parts"
+          ]
+        },
+        "acc_m": {
+          "file": "packs/entry-pose-92884a73a78481e2.bin",
+          "sha256": "92884a73a78481e2686a41e66093721df111e382312dee92c70fe1b765dfc1a0",
+          "keys": [
+            "parts"
+          ]
+        },
+        "head_f": {
+          "file": "packs/entry-pose-440bcc738ebbb474.bin",
+          "sha256": "440bcc738ebbb474a2c1b757be98df683ca578c4ddaf0131124ff78c88b37990",
+          "keys": [
+            "parts"
+          ]
+        },
+        "head_m": {
+          "file": "packs/entry-pose-c773a4c8c82c8787.bin",
+          "sha256": "c773a4c8c82c87872832929b5848b10d3defccb5f1ff3095fff510514fd93ec4",
+          "keys": [
+            "parts"
+          ]
+        }
+      }
+    }
+  },
+  "startup": {
+    "entries": 350,
+    "packs": [
+      {
+        "file": "packs/startup-88ed85eece963d6d.bin",
+        "sha256": "88ed85eece963d6db12a7fb6c4e395bac482468df3e75b80d4bd776510290a2a"
+      },
+      {
+        "file": "packs/startup-c069968e1c920cc1.bin",
+        "sha256": "c069968e1c920cc136585f8c6fa48766afec8d82509a39bdfd621b64cf622058"
+      },
+      {
+        "file": "packs/startup-a595971c12e310be.bin",
+        "sha256": "a595971c12e310bef5b81aa92bbd729a57ce4438a69378d18b38a6c3e8c6a751"
+      }
+    ]
+  },
+  "battle": {
+    "entries": 110,
+    "packs": [
+      {
+        "file": "packs/startup-45404611aa3fc9b1.bin",
+        "sha256": "45404611aa3fc9b1afe9ec72509e7c1122c3c2ea3e1e5bb7d1cc5876f5ae5284"
+      },
+      {
+        "file": "packs/startup-9a4ef594692c8b08.bin",
+        "sha256": "9a4ef594692c8b08cffb2b6de97a65a747a087c9c92fbdbfefce2f0944b3ba0e"
+      },
+      {
+        "file": "packs/startup-707215470aec0d2f.bin",
+        "sha256": "707215470aec0d2f3c7c62eed7ff97ce2e3f66548c0b396919c9ee9df516abe9"
+      },
+      {
+        "file": "packs/startup-d3e4d7b1741e19f5.bin",
+        "sha256": "d3e4d7b1741e19f5a7ef827345e03fa25b2b4c867ec48d6a249214fff679bbde"
+      },
+      {
+        "file": "packs/startup-86b1962750631b9d.bin",
+        "sha256": "86b1962750631b9dd5dc9ab8391518b12e73a0b7e2339633009b5b67de9e4983"
+      }
+    ]
+  }
+}

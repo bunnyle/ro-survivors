@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 
-// Party Pyramid, Orc Village and Labyrinth Forest on the real map: a monster just across a wall from the host but
+// On each real map, a monster just across a wall from the host but
 // a short walk from a teammate must chase the teammate and follow the flow
 // field toward them, instead of pressing against the wall toward the host.
 export async function verifyPyramidPartyFlow(page, stage = "pyramid") {
@@ -8,6 +8,7 @@ export async function verifyPyramidPartyFlow(page, stage = "pyramid") {
     const t = window.__roTest;
     t.close();
     const c = t.make("knight");
+    if (stage === "glast_heim") Object.assign(c, { glastRescued:true, advancedJob:"lord_knight" });
     await t.start(c, undefined, { ...t.An, bank: 1 }, stage);
     const w = t.getWorld();
     await w.world3d.whenReady();

@@ -53,7 +53,11 @@ def render_pose(images, layers):
                                  Image.Resampling.NEAREST)
         if layer["angle"]:
             image = image.rotate(-layer["angle"], resample=Image.Resampling.NEAREST, expand=True)
-        parts.append((image, layer["x"] - image.width // 2, layer["y"] - image.height // 2))
+        # Match the existing bodies and heads: floor the top-left coordinate
+        # before trimming, so odd-sized frames don't drift right or down.
+        left = layer["x"] - (image.width + 1) // 2
+        top = layer["y"] - (image.height + 1) // 2
+        parts.append((image, left, top))
     if not parts:
         raise ValueError("Empty character body frame")
     left = min(x for _, x, _ in parts)

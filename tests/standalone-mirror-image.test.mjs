@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync, existsSync } from "node:fs";
 import {
   MIRROR_IMAGE, MIRROR_IMAGE_EFFECTS, mirrorImageDesc, mirrorImageStats, decoyFor, decoyPayload,
-  castMirrorImage, syncRemoteDecoy,
+  castMirrorImage, castMarionetteOnDodge, syncRemoteDecoy,
 } from "../ro-survivors-frontend-2026-12-02/standalone-mirror-image.js";
 import { validateBattleData } from "../ro-survivors-frontend-2026-12-02/standalone-party-protocol.js";
 
@@ -33,7 +33,7 @@ function fakeWorld({ near = true } = {}) {
   const world = {
     fx: [], added: [],
     player: { x: 100, y: 100, facingX: 1, facingY: 0, dead: false, casts: 0, mirrorDecoy: null, cast() { this.casts++; } },
-    stats: { maxHp: 200 },
+    time: 0, stats: { maxHp: 200, ext: {} },
     entityLayer: { addChild: v => world.added.push(v) },
     nearestEnemy: () => (near ? enemy() : null),
     addFx: f => world.fx.push(f),
@@ -142,6 +142,68 @@ test("no cast with no monster around or while a clone is still out", () => {
   assert.equal(castMirrorImage(world, 1, skill, fakeDeps()), true);
   assert.equal(castMirrorImage(world, 1, skill, fakeDeps()), false);
   assert.equal(world.fx.length, 1);
+});
+
+test("Marionette triggers on a dodge, has full max HP and shares one 8 s cooldown across copies", () => {
+  const world = fakeWorld({ near: false }), deps = fakeDeps();
+  world.hp = 17;
+  const dodge = () => castMarionetteOnDodge(world, deps);
+  assert.equal(dodge(), false, "no card equipped");
+  world.stats.ext.marionette = 2;
+  assert.equal(dodge(), true);
+  const clone = world.player.mirrorDecoy;
+  assert.equal(clone.hp, world.stats.maxHp);
+  assert.equal(clone.maxHp, world.stats.maxHp);
+  assert.equal(decoyFor(enemy(), world.player), clone);
+  assert.equal(decoyFor(enemy({ def: { boss: "mvp" } }), world.player), null);
+  assert.ok(decoyPayload(world.player));
+  world.time = 1.999;
+  world.fx[0].update(1999);
+  assert.equal(dodge(), false);
+  assert.equal(world.player.mirrorDecoy, clone);
+  world.time = 2;
+  world.fx[0].update(1);
+  assert.equal(world.player.mirrorDecoy, null);
+  world.time = 7.999;
+  assert.equal(dodge(), false);
+  world.time = 8;
+  world.stats.maxHp = 320;
+  assert.equal(dodge(), true);
+  assert.equal(world.player.mirrorDecoy.hp, 320);
+  world.player.mirrorDecoy.hit(320);
+  assert.equal(world.player.mirrorDecoy, null);
+  assert.equal(dodge(), false, "early death does not reset cooldown");
+  world.time = 16;
+  world.player.dead = true;
+  assert.equal(dodge(), false);
+  assert.equal(deps.clones.length, 2);
+});
+
+test("Ninja and Marionette cannot replace or extend each other's clone", () => {
+  const world = fakeWorld(), deps = fakeDeps();
+  world.stats.ext.marionette = 1;
+  const ninja = () => castMirrorImage(world, 6, skill, deps);
+  const dodge = () => castMarionetteOnDodge(world, deps);
+  assert.equal(ninja(), true);
+  const first = world.player.mirrorDecoy;
+  assert.equal(first.hp, 400);
+  world.time = 6;
+  world.fx[0].update(6000);
+  assert.equal(dodge(), false);
+  assert.equal(world.player.mirrorDecoy, first);
+  assert.equal(deps.clones.length, 1);
+  world.time = 6.5;
+  world.fx[0].update(500);
+  assert.equal(dodge(), true, "blocked dodge did not spend the card cooldown");
+  const second = world.player.mirrorDecoy;
+  assert.equal(second.hp, 200);
+  assert.equal(ninja(), false);
+  assert.equal(world.player.mirrorDecoy, second);
+  assert.equal(deps.clones.length, 2);
+  world.time = 8.5;
+  world.fx[1].update(2000);
+  assert.equal(ninja(), true, "the card's cooldown does not lock the Ninja skill");
+  assert.equal(world.player.casts, 3);
 });
 
 test("a teammate's clone follows their position updates and is dropped when they stop", () => {

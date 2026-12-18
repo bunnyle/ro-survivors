@@ -1,0 +1,13 @@
+name: Verify collision module
+description: Test the Rust kernel and compare the shipped WASM byte for byte with a pinned build.
+runs:
+  using: composite
+  steps:
+    - name: Verify Rust collision kernel and shipped WASM
+      shell: bash
+      env:
+        RUSTUP_TOOLCHAIN: "1.97.1"
+      run: |
+        rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal --target wasm32-unknown-unknown
+        cargo test --manifest-path rust/collision/Cargo.toml --locked
+        npm run build:collision -- --check

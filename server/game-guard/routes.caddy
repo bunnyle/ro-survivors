@@ -1,0 +1,32 @@
+  # BEGIN RO Survivors guard
+  @roAuth {
+    method POST PUT PATCH
+    path /auth/v1/signup* /auth/v1/otp* /auth/v1/resend* /auth/v1/recover* /auth/v1/token* /auth/v1/verify* /auth/v1/user /auth/v1/user/
+    expression `header({'apikey': ['__RO_PUBLISHABLE_KEY__']}) || query({'redirect_to': ['https://xaidating.com/auth/callback?client=ro-survivors', 'https://xaidating.com/auth/callback?client=ro-survivors-reset-password']})`
+  }
+  handle @roAuth {
+    request_body {
+      max_size 16KB
+    }
+    reverse_proxy ro-game-guard:8791 {
+      header_up -Cookie
+      header_up X-Ro-Client-IP {remote_host}
+    }
+  }
+
+  @roData {
+    not method OPTIONS
+    path /rest/v1/ro_* /rest/v1/rpc/ro_*
+  }
+  handle @roData {
+    forward_auth ro-game-guard:8791 {
+      uri /limit
+      header_up -Cookie
+      header_up X-Ro-Client-IP {remote_host}
+      header_up X-Ro-Path {http.request.orig_uri.path}
+    }
+    reverse_proxy supabase-kong:8000 {
+      stream_close_delay 5m
+    }
+  }
+  # END RO Survivors guard

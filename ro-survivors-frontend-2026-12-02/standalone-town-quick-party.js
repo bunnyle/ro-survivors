@@ -9,11 +9,10 @@ export const QUICK_INVITE_RETRY = 12000;
 export const QUICK_LEADER_PATIENCE = 15000;
 const SEARCHING = "正在南門尋找選了相同地圖的隊友…";
 
-// Players pick only the map: quick party always runs Normal mode (not Easy),
-// with every detail setting at its default and battle speed 1x.
+// Players pick only the map. Keep Normal difficulty and override only battle pace.
 export function quickPartyTrip(stage) {
   if (QUICK_PARTY_HIDDEN.has(stage)) return null;
-  return validatePartyTrip({stage, diff: {...PARTY_DEFAULT_TRIP.diff}});
+  return validatePartyTrip({stage, diff: {...PARTY_DEFAULT_TRIP.diff, pace:3}});
 }
 
 // Maps quick party does not offer for now. Ordinary parties can still pick them.
@@ -77,7 +76,7 @@ export function createQuickParty({ myId, getNetwork, getParty, canStart = () => 
   }
 
   const tripName = () => { try { return stageName(seek.trip.stage) || "遠征地圖"; } catch { return "遠征地圖"; } };
-  const isQuickRoom = room => !!room && room.phase === "lobby" && quickPartyKey(room.trip) === seek?.key;
+  const isQuickRoom = room => !!room && room.mode !== "pvp" && !room.quickQueue && room.phase === "lobby" && quickPartyKey(room.trip) === seek?.key;
   function seekers(network) {
     const list = [];
     for (const peer of network?.peers?.() ?? []) {
@@ -128,7 +127,7 @@ export function createQuickParty({ myId, getNetwork, getParty, canStart = () => 
     seek = {trip: value, key: JSON.stringify(value), at: now()};
     invited.clear(); skippedLeaders.clear(); pairSince = 0; waitingFor = null; aloneSince = 0; lastText = ""; inRoom = false;
     notifySeeking();
-    system(`開始快速組隊：${tripName()}（一般難度・1x）。正在南門尋找選了相同地圖的隊友。`);
+    system(`開始快速組隊：${tripName()}（一般難度・${value.diff.pace}x）。正在南門尋找選了相同地圖的隊友。`);
     syncPresence(); tick();
     return null;
   }
@@ -243,7 +242,7 @@ export function createQuickParty({ myId, getNetwork, getParty, canStart = () => 
   return {
     start, cancel, wants, accept, tick, presence,
     // Whether a starting room is the one this search matched.
-    owns(room) { return !!seek && !destroyed && !!room && quickPartyKey(room.trip) === seek.key; },
+    owns(room) { return !!seek && !destroyed && !!room && room.mode !== "pvp" && !room.quickQueue && quickPartyKey(room.trip) === seek.key; },
     get seeking() { return !!seek; },
     get key() { return seek?.key ?? null; },
     get status() { return lastText; },

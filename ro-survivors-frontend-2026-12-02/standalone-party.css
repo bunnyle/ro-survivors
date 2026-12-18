@@ -1,9 +1,16 @@
 .standalone-party { display: grid; gap: 10px; color: #263b56; text-align: left; }
 .standalone-party p { margin: 0; }
 .party-invite-hint { padding: 10px 12px; margin: 8px; border: 1px solid #6b80a5; border-radius: 4px; background: #eaf1fc; color: #263b56; }
-#town-party-invitation { position: fixed; z-index: 50; right: max(12px, env(safe-area-inset-right)); top: 270px; width: min(320px, calc(100vw - 24px)); color: #263b56; pointer-events: auto; }
-#lobby-ui > #town-party-invitation { zoom: 1; }
-#town-party-invitation[hidden] { display: none; }
+:is(#town-party-invitation, #town-friend-invitation) { position: fixed; z-index: 50; right: max(12px, env(safe-area-inset-right)); top: 270px; width: min(320px, calc(100vw - 24px)); color: #263b56; pointer-events: auto; }
+#lobby-ui > :is(#town-party-invitation, #town-friend-invitation) { zoom: 1; z-index: 65; }
+:is(#town-party-invitation, #town-friend-invitation)[hidden] { display: none; }
+#town-friend-invitation {
+  box-sizing: border-box;
+  max-height: calc(100dvh - 282px);
+  overflow-y: auto;
+}
+#town-friend-invitation .town-invite-actions > button { flex: 1; min-height: 44px; margin: 0; }
+#lobby-ui:has(#town-party-invitation:not([hidden]), #town-pvp-challenge:not([hidden]), #player-menu) > #town-friend-invitation { display: none; }
 .town-invite-body { padding: 12px; background: #eef3fc; }
 .town-invite-body p { margin: 0 0 12px; overflow-wrap: anywhere; }
 .town-invite-body .party-note { color: #445878; font-size: 13px; }
@@ -12,7 +19,7 @@
 .town-invite-actions .ro-btn:focus-visible, .town-player-menu .ro-btn:focus-visible { outline: 2px solid #385da5; outline-offset: 2px; }
 .town-invite-actions .ro-btn:disabled { color: #617087; background: #e3e9f4; opacity: 1; }
 @media (max-height: 500px) {
-  #town-party-invitation { top: 80px; max-height: calc(100vh - 92px); overflow-y: auto; }
+  :is(#town-party-invitation, #town-friend-invitation) { top: 80px; max-height: calc(100vh - 92px); overflow-y: auto; }
 }
 .standalone-party label { font-weight: 700; }
 .standalone-party input { box-sizing: border-box; width: 100%; min-height: 42px; padding: 8px 10px; border: 1px solid #6b80a5; border-radius: 4px; background: #f8faff; color: #263b56; font: inherit; }
@@ -53,6 +60,7 @@
 #npc-options .party-row { display: flex; flex: 1 1 100%; gap: 8px; min-width: 0; }
 #npc-options .party-row + .party-row { margin-top: 4px; }
 #npc-options .party-row .party-action { flex: 1 1 0; min-width: 0; margin: 0; padding: 6px 10px; white-space: nowrap; }
+#npc-options .party-row-pvp .party-action { min-height: 44px; }
 #npc-options .party-row-main .party-action { min-height: 48px; font-size: 16px; letter-spacing: .04em; }
 #npc-options .party-action.party-primary { color: #fff; background: linear-gradient(#5f86d6, #3b65ac 55%, #2f4e85); border-color: #2a4479; text-shadow: 0 1px 0 #1d2d57; box-shadow: 0 2px #2a4479, inset 0 1px #ffffff66; }
 #npc-options .party-action.party-primary:active:not(:disabled) { box-shadow: 0 0 #2a4479, inset 0 1px #ffffff66; }
@@ -120,6 +128,9 @@ body.in-standalone-party-battle #picker .pk-ribbon span { top: 10px; right: -40p
 }
 @media (orientation: portrait) {
   body.in-standalone-party-battle #picker { --party-pick-top: 236px; }
+  /* A portrait screen cannot place chat beside the centred skill/item bars. */
+  body.in-standalone-party-battle #lobby-chat { bottom: calc(max(12px, env(safe-area-inset-bottom)) + 132px * var(--ui, 1) + var(--kb, 0px)); }
+  body.in-standalone-party-battle #chat-toggle { bottom: calc(max(12px, env(safe-area-inset-bottom)) + 132px * var(--ui, 1) + var(--party-chat-height, 70px) + 8px + var(--kb, 0px)); }
 }
 @media (max-width: 720px) and (orientation: portrait) {
   body.in-standalone-party-battle #picker { --party-pick-top: 226px; }
@@ -343,10 +354,11 @@ body.in-standalone-party-battle #picker .pk-ribbon span { top: 10px; right: -40p
   #party-loot-feed,
   #hud.has-battle-controls #party-loot-feed {
     --loot-right: var(--col-r, 10px);
-    top: calc(var(--col-t, 8px) + var(--col-w, 112px) + 120px);
+    top: calc(var(--col-t, 8px) + var(--mm-height, var(--col-w, 112px)) + 110px);
     /* Match the minimap column width exactly. */
     width: var(--col-w, 112px);
   }
+  .phone-ui #hud:has(#minimap-body[hidden]) #party-loot-feed { top: calc(var(--ph-top) + 106px); }
   .party-loot-text b { font-size: 11px; }
   .party-loot-text small { font-size: 10px; }
 }
@@ -384,10 +396,97 @@ body.in-standalone-party-battle #picker .pk-ribbon span { top: 10px; right: -40p
 }
 /* Central plaza quick party: one click under the plaza name, clear of the
    action row on every screen size. */
-#lobby-place #lobby-quick { display: block; margin: 4px auto 2px; padding: 4px 14px; min-height: 30px; pointer-events: auto; white-space: nowrap; }
+#lobby-place #lobby-quick, #lobby-place #lobby-pvp-build { display: block; margin: 4px auto 2px; padding: 4px 14px; min-height: 30px; pointer-events: auto; white-space: nowrap; }
 #lobby-place #lobby-quick[hidden] { display: none; }
-@media (pointer: coarse) { #lobby-place #lobby-quick { min-height: 40px; } }
+@media (pointer: coarse) { #lobby-place #lobby-quick, #lobby-place #lobby-pvp-build { min-height: 40px; } }
 
+/* Opponents have status rows only; no opponent avatar enters the battlefield. */
+html[data-pvp-fair-ui="false"] :is(#btn-pvp-build, #cp-pvp-build, #lobby-pvp-build, #pause-pvp-build, #town-pvp-build) { display: none !important; }
+#pvp-opening-config[hidden] { display: none !important; }
+#npc-text .party-pvp-rules { margin: 10px 0 4px; padding: 4px 10px 8px; border: 1px solid #b8c6dd; border-radius: 6px; background: #f3f6fc; color: #263b56; }
+#npc-text .party-pvp-rules legend { padding: 0 5px; font-size: 13px; font-weight: 700; }
+#npc-text .party-pvp-rules > div { display: flex; flex-wrap: wrap; gap: 4px 14px; }
+#npc-text .party-pvp-rules label { display: flex; flex: 1; align-items: center; gap: 6px; min-height: 40px; white-space: nowrap; font-size: 13px; font-weight: 700; cursor: pointer; }
+#npc-text .party-pvp-rules input { width: 16px; height: 16px; margin: 0; accent-color: #385da5; }
+#npc-text .party-pvp-rules .party-note { margin: 3px 0 0; }
+#npc-text .party-pvp-rules input:focus-visible { outline: 2px solid #385da5; outline-offset: 3px; }
+#pvp-scoreboard {
+  position: absolute; right: var(--col-r, 10px); top: calc(var(--col-t, 8px) + var(--col-w, 112px) + 100px);
+  width: min(260px, 42vw); box-sizing: border-box; padding: 9px 11px;
+  color: #263b56; background: #f4f7fc; border: 1px solid #a8b9d6; border-radius: 4px;
+  font: 12px/1.4 var(--ro-font, sans-serif); font-variant-numeric: tabular-nums; pointer-events: auto;
+}
+#pvp-scoreboard > b { color: #203e66; font-size: 13px; }
+#pvp-scoreboard p { margin: 4px 0; }
+#pvp-scoreboard .pvp-opponent { display: grid; gap: 2px; padding: 5px 0; border-top: 1px solid #c3cfe6; }
+#pvp-scoreboard .pvp-opponent > span { overflow-wrap: anywhere; }
+#pvp-scoreboard meter { width: 100%; height: 10px; accent-color: #9d333d; }
+#pvp-scoreboard .pvp-status { color: #405570; font-size: 11px; }
+#pvp-scoreboard [data-pvp-configure] { width: 100%; margin-top: 5px; min-height: 34px; }
+#pvp-opening-config { display: none; margin-top: 18px; }
+body.pvp-preparing #pvp-opening-config { display: inline-block; pointer-events: auto; }
+@media (max-width: 720px) {
+  #pvp-scoreboard { padding: 6px; font-size: 11px; }
+  #pvp-scoreboard > b { font-size: 12px; }
+}
+@media (max-height: 500px) {
+  #pvp-scoreboard { top: 8px; right: calc(var(--col-r, 10px) + var(--col-w, 112px) + 112px); width: 205px; max-height: calc(100vh - 150px); overflow-y: auto; }
+  #pvp-scoreboard .pvp-status { display: none; }
+}
+
+#pvp-build-editor { z-index: 20; padding: 12px; box-sizing: border-box; color: #263b56; }
+#pvp-build-editor .pvp-build-window { width: min(960px, calc((100vw - 24px) / var(--ui, 1))); max-height: calc((100dvh - 24px) / var(--ui, 1)); display: flex; flex-direction: column; }
+#pvp-build-editor .pvp-build-intro { padding: 10px 14px; color: #405570; font-size: 13px; line-height: 1.5; border-bottom: 1px solid #c3cfe6; }
+#pvp-build-editor .pvp-build-body { display: grid; grid-template-columns: 194px minmax(0, 1fr); min-height: 0; overflow: auto; overscroll-behavior: contain; }
+#pvp-build-editor .pvp-build-memory { padding: 12px; background: #edf2fa; }
+#pvp-build-editor .pvp-build-memory > p { font-weight: 700; margin: 0 0 8px; }
+#pvp-build-editor .pvp-build-slot { padding: 9px 0; border-bottom: 1px solid #b8c6dd; }
+#pvp-build-editor .pvp-build-slot b, #pvp-build-editor .pvp-build-slot small { display: block; }
+#pvp-build-editor .pvp-build-slot small { font-size: 11px; line-height: 1.5; margin: 4px 0; }
+#pvp-build-editor .pvp-build-slot > div { display: flex; gap: 6px; }
+#pvp-build-editor .pvp-build-manual > summary { min-height: 34px; display: list-item; list-style-position: inside; line-height: 34px; font-weight: 700; cursor: pointer; }
+#pvp-build-editor .pvp-build-memory > small { display: block; margin-top: 10px; font-size: 11px; line-height: 1.5; color: #405570; }
+#pvp-build-editor .pvp-build-main { min-width: 0; padding: 12px 16px; }
+#pvp-build-editor .pvp-build-tabs, #pvp-build-editor .pvp-build-job-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+#pvp-build-editor .pvp-build-pane { font-size: 13px; line-height: 1.5; }
+#pvp-build-editor h3 { font-size: 16px; margin: 16px 0 8px; }
+#pvp-build-editor .pvp-build-stats { max-width: 440px; display: grid; gap: 8px; margin: 16px 0; }
+#pvp-build-editor .pvp-build-stats > div { display: grid; grid-template-columns: 1fr 40px 72px 40px; gap: 8px; align-items: center; }
+#pvp-build-editor .pvp-build-stats label { font-weight: 700; }
+#pvp-build-editor .pvp-build-stats input { width: 100%; box-sizing: border-box; text-align: center; }
+#pvp-build-editor .pvp-build-weapon { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 12px 0; }
+#pvp-build-editor .pvp-build-weapon small { flex-basis: 100%; color: #405570; }
+#pvp-build-editor .pvp-build-skill-layout { display: grid; grid-template-columns: minmax(260px, 1fr) minmax(160px, .7fr); gap: 12px; margin-top: 10px; align-items: start; }
+#pvp-build-editor .pvp-build-tree { min-width: 0; }
+#pvp-build-editor .tree-tabs { display: flex; }
+#pvp-build-editor .tree-tabs .tree-tab { flex: 1; min-width: 0; }
+#pvp-build-editor .tree-col { display: none; min-width: 0; }
+#pvp-build-editor .tree-col.active { display: block; }
+#pvp-build-editor .tree-board { min-width: 250px; }
+#pvp-build-editor .tree-wrap { overflow-x: auto; }
+#pvp-build-editor .pvp-build-detail { padding: 10px; background: #f3f6fc; border: 1px solid #b8c6dd; border-radius: 4px; overflow-wrap: anywhere; }
+#pvp-build-editor .pvp-build-detail .tip-icon { max-width: 32px; max-height: 32px; }
+#pvp-build-editor .pvp-build-skill-actions { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-top: 12px; }
+#pvp-build-editor .pvp-build-message { margin: 0; padding: 4px 14px; min-height: 20px; color: #405570; font-size: 12px; }
+#pvp-build-editor .pvp-build-message.error { color: #9b2f24; }
+#pvp-build-editor .pvp-build-footer { display: flex; justify-content: flex-end; gap: 8px; padding: 10px 14px; border-top: 1px solid #c3cfe6; }
+#pvp-build-editor .ro-btn, #pvp-build-editor .ro-input { font-variant-numeric: tabular-nums; }
+#pvp-build-editor :focus-visible { outline: 2px solid #385da5; outline-offset: 2px; }
+@media (max-width: 720px) {
+  #pvp-build-editor .pvp-build-body { grid-template-columns: minmax(0, 1fr); }
+  #pvp-build-editor .pvp-build-memory { padding: 8px 12px; }
+  #pvp-build-editor .pvp-build-memory > p { margin: 0 0 4px; }
+  #pvp-build-editor .pvp-build-memory > .pvp-build-slot { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 8px; }
+  #pvp-build-editor .pvp-build-memory > .pvp-build-slot button { grid-column: 2; grid-row: 1 / 3; }
+  #pvp-build-editor .pvp-build-memory > small { margin-top: 4px; }
+  #pvp-build-editor .pvp-build-manual > summary { min-height: 40px; line-height: 40px; }
+  #pvp-build-editor .pvp-build-manual > div { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px; }
+  #pvp-build-editor .pvp-build-slot { padding: 2px 0 8px; }
+  #pvp-build-editor .pvp-build-main { padding: 10px 12px; }
+  #pvp-build-editor .pvp-build-skill-layout { grid-template-columns: minmax(0, 1fr); }
+  #pvp-build-editor .pvp-build-detail { grid-row: 1; }
+  #pvp-build-editor .ro-btn { min-height: 40px; }
+}
 /* Party battle: teammate frames sit straight under the player frame, in the
    slot the base HUD keeps for the buff row, and the buff row moves below them.
    Otherwise an empty buff row reads as a missing third party member, and buffs
@@ -406,3 +505,40 @@ html.touch #hud > #run-party { left: max(12px, env(safe-area-inset-left)); top: 
 /* One shown teammate row is 44px tall plus the 6px gap. */
 #hud:has(> #run-party > .rp-row:not([hidden])) > #buffs { translate: 0 50px; }
 #hud:has(> #run-party > .rp-row:not([hidden]) ~ .rp-row:not([hidden])) > #buffs { translate: 0 100px; }
+
+/* Chosen-party challenges reuse the native invitation window. */
+#town-pvp-challenge { position: fixed; z-index: 50; right: max(12px, env(safe-area-inset-right)); top: clamp(12px, 25vh, 270px); width: min(360px, calc(100vw - 24px)); max-height: calc(100dvh - clamp(12px, 25vh, 270px) - 12px); overflow-y: auto; box-sizing: border-box; color: #263b56; pointer-events: auto; }
+#lobby-ui > #town-pvp-challenge { zoom: 1; }
+#town-pvp-challenge[hidden] { display: none; }
+#town-pvp-challenge > .ro-title { position: sticky; top: 0; z-index: 1; }
+.town-pvp-roster { margin-bottom: 12px; border: 1px solid #a9b9d3; border-radius: 4px; padding: 8px; background: #f8faff; }
+.town-pvp-roster p { margin: 0; }
+.town-pvp-roster p + p { margin-top: 6px; }
+.town-player-menu { max-height: calc(100dvh - 16px); overflow-y: auto; }
+#lobby-ui > .town-player-menu { zoom: 1; z-index: 60; max-width: calc(100vw - 16px); }
+.town-pvp-modes { display: grid; gap: 12px; color: #263b56; overflow-wrap: anywhere; }
+.town-pvp-modes p { margin: 0; }
+.town-pvp-modes .ro-btn { margin: 0; min-height: 46px; color: #fff; background: linear-gradient(#3a5bb4, #24418e); border-color: #2a4479; box-shadow: 0 2px #2a4479, inset 0 1px #ffffff66; }
+.town-pvp-modes .ro-btn:disabled { color: #617087; background: #e6ebf4; border-color: #c3cfe2; opacity: 1; filter: none; box-shadow: none; }
+.town-pvp-modes .ro-btn:focus-visible { outline: 2px solid #385da5; outline-offset: 2px; }
+.town-pvp-modes small { margin-top: -6px; color: #445878; font-size: 13px; line-height: 1.45; }
+/* Keep the active card row clear while retaining the match summary on phones. */
+@media (max-width: 720px) and (min-height: 501px) {
+  body:has(#picker:not(.hidden)) #pvp-scoreboard { top: 60vh; }
+  body:has(#picker:not(.hidden)) #pvp-scoreboard > div,
+  body:has(#picker:not(.hidden)) #pvp-scoreboard > .pvp-status,
+  body:has(#picker:not(.hidden)) #pvp-scoreboard > [data-pvp-configure] { display: none; }
+}
+:is(#town-party-invitation, #town-pvp-challenge, #town-friend-invitation) .town-invite-actions .ro-btn.primary:not(:disabled) {
+  color: #fff;
+  background: linear-gradient(#3a5bb4, #24418e);
+}
+
+/* Direct duels have no kill rewards, money or timed chest drops. */
+body:has(#pvp-scoreboard.duel-panel) #timer-box .hud-chips { display: none; }
+#pvp-scoreboard.duel-panel [role="status"] { overflow-wrap: anywhere; }
+@media (max-height: 500px) {
+  body:has(#picker:not(.hidden)) #pvp-scoreboard.duel-panel {
+    top: 190px; right: 10px; max-height: calc(100dvh - 200px); overflow-y: auto;
+  }
+}

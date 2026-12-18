@@ -1,6 +1,6 @@
 // Audited, fully registered items that had no local acquisition route when the
 // shop opened. The knuckles and katars now also drop (standalone-weapon-drops.js).
-// Waghnak (1801), retired ores and the in-run Artifact identities stay excluded.
+// Starter gear (including Waghnak), retired ores and the in-run Artifact identities stay excluded.
 export const STANDALONE_GEAR_IDS = Object.freeze([
   5038, 2299, 2256, 5013, 2234, 2311, 2353, 2367, 2515, 2507, 2418,
   2419, 2115, 2614, 2678, 2679, 1124, 1131, 1138, 1466, 1722, 1734,

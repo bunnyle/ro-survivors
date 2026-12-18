@@ -1,4 +1,5 @@
 import test from "node:test";
+import { createHash } from "node:crypto";
 import assert from "node:assert/strict";
 import {mkdtempSync,mkdirSync,readFileSync,writeFileSync,rmSync} from "node:fs";
 import {tmpdir} from "node:os";
@@ -37,7 +38,9 @@ test("lightweight checks accept a complete shell and ignore external fonts witho
 test("sw.js is filled in with every shell file and its byte size, but not status or itself",()=>fixture(({root})=>{
   mkdirSync(join(root,"build"));writeFileSync(join(root,"build","chunk.js"),"export{};");
   writeFileSync(join(root,"standalone-new.js"),"export{};");writeFileSync(join(root,"legal.html"),"legal");
-  assert.deepEqual(render(root).precache,[
+  const {precache}=render(root);
+  assert.ok(precache.every(([, , hash]) => /^[a-f0-9]{64}$/.test(hash)));
+  assert.deepEqual(precache.map(([name, size]) => [name, size]),[
     ["app-manifest.json",2],["build/chunk.js",9],["dependency.js",21],["index.html",85],["main.js",25],
     ["package.json",17],["standalone-new.js",9],["style.css",16],
   ]);
@@ -75,6 +78,44 @@ test("a missing deployable file fails before publication",()=>fixture(({root,che
 
 test("invalid required JSON fails lightweight validation",()=>fixture(({root,check})=>{
   writeFileSync(join(root,"status.json"),"{invalid}");assert.equal(check().status,1);
+}));
+
+test("a broken index or corrupt pack cannot become a new offline release",()=>fixture(({root,check})=>{
+  const index = join(root, "assets/startup-packs.json");
+  writeFileSync(join(root, "standalone-startup-assets.js"), "export {};");
+  assert.match(check().stderr, /Missing startup-packs\.json/);
+  for (const body of ["null", "{invalid}", '{"version":2,"startup":null}']) {
+    writeFileSync(index, body);
+    const result = check();
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /Invalid startup-packs\.json/);
+    assert.doesNotMatch(result.stderr, /Traceback/);
+  }
+  const file = "packs/startup-0000000000000000.bin";
+  mkdirSync(join(root, "assets/packs"));
+  writeFileSync(join(root, "assets", file), "corrupt");
+  writeFileSync(index, JSON.stringify({version:2, startup:{packs:[{file, sha256:"0".repeat(64)}]}}));
+  const result = check();
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /Corrupt startup pack/);
+}));
+
+test("manifestHash uses browser key ordering and rejects a stale index before publication",()=>fixture(({root,check})=>{
+  const digest = data => createHash("sha256").update(data).digest("hex");
+  const manifest = '{"items":{"20":{"name":"物品"},"3":{},"01":{},"1":{}}}';
+  const manifestHash = digest(JSON.stringify(JSON.parse(manifest)));
+  const sha256 = digest("pack"), file = "packs/startup-" + sha256.slice(0,16) + ".bin";
+  mkdirSync(join(root,"assets/packs"));
+  writeFileSync(join(root,"assets",file),"pack");
+  writeFileSync(join(root,"assets/manifest.json"),manifest);
+  writeFileSync(join(root,"assets/startup-packs.json"),JSON.stringify({
+    version:2, manifestHash, startup:{entries:1,packs:[{file,sha256}]},
+  }));
+  assert.equal(check().status,0);
+  writeFileSync(join(root,"assets/manifest.json"),manifest.replace("物品","物件"));
+  const result = check();
+  assert.equal(result.status,1);
+  assert.match(result.stderr,/manifestHash.*build:startup/);
 }));
 
 test("relative static and dynamic imports must exist",()=>{

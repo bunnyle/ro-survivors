@@ -1,0 +1,92 @@
+-- Run in a disposable Supabase database after both cloud save migrations.
+-- All fixture accounts and saves are rolled back together.
+begin;
+set local plpgsql.check_asserts = on;
+do $$
+declare
+  actor uuid := gen_random_uuid();
+  other_player uuid := gen_random_uuid();
+  first_session uuid := gen_random_uuid();
+  second_session uuid := gen_random_uuid();
+  device_a uuid := gen_random_uuid();
+  device_b uuid := gen_random_uuid();
+  token uuid;
+  next_token uuid;
+  rev uuid;
+  original uuid;
+  document jsonb := '{"format":"ro-survivors-save","version":1,"data":{"ro-survivors.characters.v1":[]}}';
+  resp jsonb;
+  i int;
+begin
+  insert into auth.users(id) values(actor),(other_player);
+  insert into public.ro_cloud_saves(owner_id,save) values(actor,document) returning revision into original;
+  perform set_config('request.jwt.claims',jsonb_build_object('sub',actor,'session_id',first_session,'role','authenticated')::text,true);
+  set local role authenticated;
+  assert not has_table_privilege('authenticated','public.ro_cloud_leases','select');
+  assert not has_column_privilege('authenticated','public.ro_cloud_saves','save','update');
+  assert not has_column_privilege('authenticated','public.ro_cloud_saves','save','insert');
+  assert not has_function_privilege('anon','public.ro_cloud_claim(uuid,uuid)','execute');
+  resp:=public.ro_cloud_claim(device_a);
+  assert (resp->'head'->>'revision')::uuid=original;
+  token:=(resp->>'lease_id')::uuid;
+  assert token is not null;
+  assert (public.ro_cloud_claim(device_a)->>'lease_id')::uuid=token;
+  assert public.ro_cloud_claim(device_b)='{"locked":true}'::jsonb;
+  perform set_config('request.jwt.claims',jsonb_build_object('sub',actor,'session_id',second_session)::text,true);
+  assert public.ro_cloud_claim(device_a)='{"locked":true}'::jsonb;
+  assert public.ro_cloud_commit(token,original,document)='{"locked":true}'::jsonb;
+  assert not public.ro_cloud_release(token);
+  perform set_config('request.jwt.claims',jsonb_build_object('sub',actor,'session_id',first_session)::text,true);
+  assert public.ro_cloud_commit(token,null,document)='{"conflict":true}'::jsonb;
+  rev:=original;
+  for i in 1..4 loop
+    resp:=public.ro_cloud_commit(token,rev,jsonb_set(document,'{data,index}',to_jsonb(i)));
+    assert (resp->>'revision')::uuid<>rev;
+    rev:=(resp->>'revision')::uuid;
+  end loop;
+  assert (select count(*) from public.ro_cloud_history)=1;
+  assert (select revision from public.ro_cloud_history)=original;
+  resp:=public.ro_cloud_commit(token,rev,null,original);
+  assert (resp->>'revision')::uuid<>rev;
+  rev:=(resp->>'revision')::uuid;
+  assert (select save from public.ro_cloud_saves)=document;
+  assert (select count(*) from public.ro_cloud_history)=2;
+  assert (select count(*) from public.ro_cloud_saves)=1;
+  assert public.ro_cloud_commit(token,original,null,original)='{"conflict":true}'::jsonb;
+  assert public.ro_cloud_commit(token,rev,null,gen_random_uuid())='{"conflict":true}'::jsonb;
+  resp:=public.ro_cloud_commit(token,rev,document||'{"exportedAt":"new"}'::jsonb);
+  assert (resp->>'revision')::uuid=rev;
+  for i in 1..12 loop
+    resp:=public.ro_cloud_commit(token,rev,jsonb_set(document,'{data,index}',to_jsonb(i)),null,true);
+    rev:=(resp->>'revision')::uuid;
+  end loop;
+  assert (select count(*) from public.ro_cloud_history)=10;
+  assert not exists(select 1 from public.ro_cloud_history where revision=original);
+  perform set_config('request.jwt.claims',jsonb_build_object('sub',other_player,'session_id',second_session)::text,true);
+  assert (select count(*) from public.ro_cloud_history)=0;
+  assert not public.ro_cloud_release(token);
+  assert public.ro_cloud_commit(token,rev,document)='{"locked":true}'::jsonb;
+  perform set_config('request.jwt.claims',jsonb_build_object('sub',actor,'session_id',second_session)::text,true);
+  reset role;
+  update public.ro_cloud_leases set expires_at=clock_timestamp()-interval '1 second' where owner_id=actor;
+  set local role authenticated;
+  next_token:=(public.ro_cloud_claim(device_b)->>'lease_id')::uuid;
+  assert next_token<>token;
+  assert public.ro_cloud_commit(token,rev,document)='{"locked":true}'::jsonb;
+  perform set_config('request.jwt.claims',jsonb_build_object('sub',actor,'session_id',first_session)::text,true);
+  assert public.ro_cloud_claim(device_b)='{"locked":true}'::jsonb;
+  token:=(public.ro_cloud_claim(device_b,next_token)->>'lease_id')::uuid;
+  assert token is not null and token<>next_token;
+  assert public.ro_cloud_commit(next_token,rev,document)='{"locked":true}'::jsonb;
+  assert public.ro_cloud_release(token);
+  assert public.ro_cloud_commit(next_token,rev,document)='{"locked":true}'::jsonb;
+  perform set_config('request.jwt.claims',jsonb_build_object('sub',actor,'session_id',second_session,'is_anonymous',true)::text,true);
+  begin
+    perform public.ro_cloud_claim(device_a);
+    raise exception 'Anonymous lease granted';
+  exception when insufficient_privilege then null;
+  end;
+  reset role;
+end;
+$$;
+rollback;

@@ -1,31 +1,53 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { runInNewContext } from "node:vm";
 import { MONK_ASSASSIN_WEAPON_DROPS, registerMonkAssassinWeaponDrops } from "../ro-survivors-frontend-2026-12-02/standalone-weapon-drops.js";
+import { registerGeffenDungeonGearDrops } from "../ro-survivors-frontend-2026-12-02/standalone-geffen-dungeon.js";
+import { STANDALONE_GEAR_IDS } from "../ro-survivors-frontend-2026-12-02/standalone-content.js";
 
 const game = new URL("../ro-survivors-frontend-2026-12-02/", import.meta.url);
 const soul = readFileSync(new URL("build/soul_linker-JI7_ZzFw.js", game), "utf8");
 const manifest = JSON.parse(readFileSync(new URL("assets/manifest.json", game), "utf8"));
 
+// Run the actual job expansion, including inherited first-job gear and exceptions.
+const jobDefinitions = soul.slice(soul.indexOf("const kickJobs ="), soul.indexOf('ae(1803,"weapon"'));
+const jobRules = soul.slice(soul.indexOf("const OO={활:"), soul.indexOf("const Vr=(t,e,a="));
 const weapon = id => {
   const match = soul.match(new RegExp(`ae\\(${id},"weapon",\\d,\\[[^\\]]*\\],(\\{[^}]*\\})\\)`));
   assert.ok(match, `weapon ${id} is defined`);
-  return { jobs: match[1].match(/jobs:\["([a-z_]+)"\]/)?.[1], wtype: match[1].match(/wtype:"([^"]+)"/)?.[1], rare: match[1].includes("rare:!0") };
+  const def = runInNewContext(`${jobDefinitions}\n${jobRules}\nconst item=${match[1]}; ({...item, jobs:PP(item)})`, {
+    sc: [{ id: "star_gladiator", base: "taekwon" }, { id: "soul_linker", base: "taekwon" }],
+  });
+  return { ...def, jobs: [...def.jobs], rare: !!def.rare };
 };
 const added = Object.values(MONK_ASSASSIN_WEAPON_DROPS).flat();
 const knuckles = [1803, 1805, 1809, 1812, 1813];
 const katars = [1252, 1254, 1256, 1258, 1262];
 
-test("every knuckle and katar has a monster that drops it", () => {
+test("every collectible knuckle and katar drops and allows the right jobs", () => {
   assert.match(soul, /eddga:\[[^\]]*\{id:1258,rate:500\}/);
   const dropped = new Set([...added.map(entry => entry.id), 1258]);
   for (const id of [...knuckles, ...katars]) assert.ok(dropped.has(id), `${id} drops`);
   for (const { id } of added) {
     const def = weapon(id);
-    assert.ok(knuckles.includes(id) ? def.wtype === "너클" && def.jobs === "monk" : def.wtype === "카타르" && def.jobs === "assassin", `${id}`);
+    assert.equal(def.wtype, knuckles.includes(id) ? "너클" : "카타르");
+    assert.deepEqual(def.jobs, knuckles.includes(id) ? ["monk", "taekwon", "star_gladiator"] : ["assassin"]);
+    assert.ok(STANDALONE_GEAR_IDS.includes(id));
     const job = knuckles.includes(id) ? "monk" : "assassin";
     for (const gender of ["m", "f"]) assert.ok(manifest.equipment.weapons[job][gender][id], `${id} has a ${job} sprite`);
   }
+});
+
+test("Geffen adds common and rare knuckles without changing earlier drop tables", () => {
+  const table = Object.fromEntries(["whisper","hunter_fly","skel_soldier","sohee","baphomet_jr","nine_tail","ghostring"]
+    .map(id => [id, [{ id: 2302, rate: 20 }]]));
+  registerGeffenDungeonGearDrops(table);
+  assert.deepEqual(table.skel_soldier, [{ id: 2302, rate: 20 }]);
+  assert.deepEqual(table.geffen_ghoul, [...table.skel_soldier, { id: 1809, rate: 50 }]);
+  assert.equal(weapon(1809).rare, false);
+  assert.deepEqual(table.doppelganger.filter(item => knuckles.includes(item.id)), [{ id: 1813, rate: 100 }]);
+  assert.equal(weapon(1813).rare, true);
 });
 
 test("rare pieces come from MVPs and the drop sources appear in stages", () => {

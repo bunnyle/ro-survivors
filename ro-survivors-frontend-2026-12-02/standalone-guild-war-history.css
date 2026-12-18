@@ -1,0 +1,93 @@
+/* Public record book and the narrower, blue in-game window share the same controls. */
+.war-records-page {
+  margin:0; min-height:100vh; color:#172d40; background:#f2f6f8;
+  font:15px/1.55 system-ui,"PingFang TC","Microsoft JhengHei",sans-serif;
+}
+.war-records-page header { background:#132e41; color:white; border-bottom:4px solid #dca95c; }
+.war-records-page header > div, .war-records-page main { width:min(1040px,94%); margin:auto; }
+.war-records-page header > div { padding:25px 0; }
+.war-records-page header span { color:#ffd793; font-size:12px; letter-spacing:.15em; font-weight:700; }
+.war-records-page h1 { font-size:clamp(23px,4vw,32px); letter-spacing:.04em; margin:2px 0 0; }
+.war-records-page main { padding:18px 0 48px; }
+.gh-records {
+  --gh-ink:#18354b; --gh-accent:#00696a; --gh-muted:#536d80; --gh-line:#d7e1e9;
+  --gh-tint:#e8f6f3; --gh-bar:#143c49; --gh-soft:#f4f8fa;
+  font-variant-numeric:tabular-nums; container-type:inline-size;
+  font-size:14px; line-height:1.45; text-align:left; color:var(--gh-ink);
+}
+#guild-war .gh-records {
+  --gh-accent:#315696; --gh-tint:#e6efff; --gh-line:#c6d4ec;
+  --gh-bar:#2c497b; --gh-soft:#f1f5fd;
+}
+.gh-records * { box-sizing:border-box; }
+.gh-records button {
+  background:white; color:var(--gh-accent); border:1px solid var(--gh-line); border-radius:7px;
+  font:inherit; font-weight:650; margin:0; padding:6px 12px; cursor:pointer; min-height:35px;
+}
+.gh-records button:disabled { opacity:.45; cursor:default; }
+.gh-records button:enabled:hover { background:var(--gh-soft); }
+.gh-records button:focus-visible { outline:3px solid #eea438; outline-offset:-3px; }
+.gh-grid { display:grid; grid-template-columns:minmax(252px, 34fr) minmax(0,66fr); align-items:start; gap:16px; }
+.gh-list, .gh-detail { background:white; border:1px solid var(--gh-line); border-radius:10px; overflow:hidden; }
+.gh-detail { position:sticky; top:0; }
+.gh-detail:empty { display:none; }
+.gh-empty { display:block; }
+.gh-tools, .gh-pager, .gh-when, .gh-outcome, .gh-victor {
+  display:flex; gap:8px; justify-content:space-between; align-items:center;
+}
+.gh-tools, .gh-pager { font-size:13px; color:var(--gh-muted); }
+.gh-tools { padding-bottom:12px; }
+.gh-tools button:last-child { margin-left:auto; }
+.gh-tools .gh-back { display:none; }
+.gh-pager { padding:10px 12px; background:var(--gh-soft); border-top:1px solid var(--gh-line); }
+.gh-list .gh-choice {
+  display:block; text-align:left; width:100%; padding:13px 15px;
+  border:0; border-radius:0; color:var(--gh-ink);
+}
+.gh-list .gh-choice + .gh-choice { border-top:1px solid var(--gh-line); }
+.gh-list .gh-choice[aria-pressed=true] {
+  background:var(--gh-tint); box-shadow:inset 4px 0 var(--gh-accent);
+}
+.gh-when { font-size:13px; color:var(--gh-muted); font-weight:500; white-space:nowrap; }
+.gh-when b { color:var(--gh-accent); }
+.gh-outcome { margin-top:6px; }
+.gh-outcome small { font-size:12px; white-space:nowrap; color:var(--gh-muted); font-weight:500; }
+.gh-guild { display:inline-flex; align-items:center; gap:7px; vertical-align:middle; min-width:0; overflow-wrap:anywhere; }
+.gh-guild .guild-crest { flex:none; width:24px; height:24px; shape-rendering:crispEdges; }
+.gh-winner {
+  padding:18px 20px; background:linear-gradient(115deg,var(--gh-bar),#10283e);
+  border-bottom:3px solid #dca95c; color:white;
+}
+.gh-winner time { color:#d7e6f6; font-size:13px; }
+.gh-victor { justify-content:flex-start; margin-top:6px; gap:12px; }
+.gh-victor > span:first-child { color:#ffda90; font-weight:700; flex:none; }
+.gh-victor .gh-guild { font-size:20px; }
+.gh-victor .guild-crest { width:34px; height:34px; }
+.gh-table { width:100%; border-collapse:collapse; }
+.gh-table :is(th,td) { padding:11px 12px; text-align:right; border-bottom:1px solid var(--gh-line); }
+.gh-table th { font-size:13px; white-space:nowrap; color:var(--gh-muted); background:var(--gh-soft); }
+.gh-table :is(th,td):first-child { text-align:center; width:1%; }
+.gh-table :is(th,td):nth-child(2) { text-align:left; }
+.gh-table td:nth-child(3) { color:var(--gh-accent); font-weight:700; }
+.gh-table td:nth-child(5) { font-weight:800; }
+.gh-hold { display:block; color:#83500b; font-size:12px; white-space:nowrap; }
+.gh-first { background:#fff7df; }
+.gh-original { display:inline-block; padding:1px 5px; margin-left:5px; color:#815018; border:1px solid #dfbf7e; border-radius:4px; font-size:11px; white-space:nowrap; }
+.gh-records .gh-note, #guild-war .gh-records .gh-note { margin:0; padding:13px 16px; color:var(--gh-muted); font-size:12px; }
+.gh-records .gh-message, #guild-war .gh-records .gh-message { text-align:center; margin:0; padding:32px 8px; color:var(--gh-muted); }
+.gh-message button { margin-left:10px; }
+#guild-war .war-public-link { font-size:14px; color:#254b85; text-underline-offset:3px; margin-right:auto; }
+@container (max-width:620px) {
+  .gh-grid { display:block; }
+  .gh-records:not(.gh-expanded) .gh-detail, .gh-expanded .gh-list { display:none; }
+  .gh-expanded .gh-back { display:block; }
+  .gh-expanded .gh-tools span { display:none; }
+  .gh-records button { min-height:39px; }
+  .gh-table :is(th,td) { padding:10px 6px; }
+  .gh-table th { font-size:12px; }
+  .gh-original { margin-left:0; }
+  .gh-guild { gap:4px; }
+  .gh-winner { padding:14px; }
+  .gh-victor .gh-guild { font-size:17px; }
+  .gh-list .gh-choice[aria-pressed=true] { background:white; box-shadow:none; }
+}

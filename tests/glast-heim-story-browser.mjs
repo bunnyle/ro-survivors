@@ -38,7 +38,8 @@ try {
   });
   const main = await readFile(new URL("ro-survivors-frontend-2026-12-02/build/main-B5fPZH1M.js", repo), "utf8");
   const rolls = [
-    ["ge()<ry(gear.id,gear.rate,f)*i", "(window.glastGearRoll??ge())<ry(gear.id,gear.rate,f)*i"],
+    ["ge() < bossChance", "(window.glastGearRoll ?? ge()) < bossChance"],
+    ["ge() < ry(id, rate, false)", "(window.glastGearRoll ?? ge()) < ry(id, rate, false)"],
     ["o&&ge()<u&&", "o&&(window.glastCardDropRoll??ge())<u&&"],
     ["chance <= 0 || ge() >= chance", "chance <= 0 || (window.glastMeteorRoll??ge()) >= chance"],
     ["t.stun&&ge()<(t.stunChance??1)", "t.stun&&(window.glastStunRoll??ge())<(t.stunChance??1)"],
@@ -188,6 +189,10 @@ try {
     };
   `;
   await page.route("**/build/main-B5fPZH1M.js", route => route.fulfill({ contentType: "text/javascript", body: instrumented + hook }));
+  await page.route("**/extensions/local.js", route => route.fulfill({ contentType: "text/javascript", body: `
+    import { fieldStudy } from "./examples/field-study.js";
+    export const localExtensions = [{ ...fieldStudy, soloWaves: [{ stage: "glast_heim", wave: 0, monster: "study_blob" }] }];
+  ` }));
   await page.goto(url, { waitUntil: "domcontentloaded" });
   await page.waitForFunction(() => window.glastTest && !document.querySelector("#sp-play").disabled, null, { timeout: 90000 });
   const storyButton = page.locator("#stg-story");
@@ -196,10 +201,29 @@ try {
   const requirements = page.locator("#stg-detail .stg-reqs");
   const openGlast = async id => {
     const index = await page.evaluate(id => window.glastTest.open(id), id);
+    await page.locator("#stg-pages button").nth(1).click();
     await page.locator(`#stg-list .stg-card[data-i="${index}"]`).click();
   };
   await page.evaluate(() => window.glastTest.make("glast-browser", "knight", false));
   await openGlast();
+  const bosses = [
+    // Each pair is [max HP, attack] at the default sliders.
+    { id: "skeleton_general", level: 54, easy: [700000, 35], normal: [980000, 49], strong: [1715000, 74] },
+    { id: "abysmal_knight", level: 55, easy: [850000, 36], normal: [1190000, 51], strong: [2082500, 77] },
+    { id: "dark_lord", level: 56, easy: [1900000, 49], normal: [2660000, 68], strong: [4655000, 102] },
+  ];
+  const cards = page.locator("#stg-detail .stg-boss");
+  assert.deepEqual(await cards.evaluateAll(rows => rows.map(row => row.dataset.mob)), bosses.map(b => b.id));
+  for (const [index, { level, easy, normal }] of bosses.entries()) {
+    const card = cards.nth(index);
+    assert.ok((await card.locator("small").innerText()).endsWith(`${3 * (index + 1)}:00`));
+    await card.hover();
+    const tip = page.locator("#skill-tip");
+    assert.match(await tip.locator(".st-head small").innerText(), new RegExp(`\\b${level}\\b`));
+    const hp = await tip.locator(".st-boss-hp span").allTextContents();
+    assert.deepEqual(hp.slice(1).map(tag => Number(tag.replace(/\D/g, ""))), [easy[0], normal[0]]);
+    assert.doesNotMatch(await tip.innerText(), /320,000|71,250/);
+  }
   assert.equal(await storyButton.isDisabled(), true, "Baphomet still gates the story");
   assert.equal(await skipButton.isVisible(), false);
   await page.evaluate(() => window.glastTest.make("glast-browser", "knight", true, 0, { jobLevel: 49 }));
@@ -221,6 +245,8 @@ try {
     await page.waitForFunction(() => window.glastTest.world()?.glastStory?.sayDone, null, { timeout: 120000 });
   };
   await waitForSpeech();
+  assert.equal(await page.evaluate(() => window.glastTest.world().script.waves[0].pool.includes("study_blob")),
+    false, "story escort waves must ignore solo mods");
   await page.evaluate(() => {
     const game = window.glastTest.world();
     game.god = game.autoPick = game.autoChest = true;
@@ -656,6 +682,8 @@ try {
   await page.locator("#npc-text .diff").waitFor();
   await page.locator("#npc-options button.primary").click();
   await page.waitForFunction(() => window.glastTest.world()?.stageId === "glast_heim");
+  assert.equal(await page.evaluate(() => window.glastTest.world().script.waves[0].pool.includes("study_blob")),
+    true, "regular expeditions should still include solo mods after the story");
   assert.deepEqual(await page.evaluate(() => {
     const game = window.glastTest.world();
     return { story: !!game.glastStory, cap: game.charExp.jobCap, outfit: game.look.look.advancedOutfit };
@@ -728,6 +756,40 @@ try {
     return game.pickups.some(drop => drop.kind === "card" && drop.ref === 4168);
   }), "Dark Lord drops his MVP card on Standard");
   await page.evaluate(() => { delete window.glastGearRoll; });
+  // A pre-swap run that already saw the knight must not spawn a second one.
+  for (const defeated of [false, true]) {
+    const knight = { id: "abysmal_knight", ...advancedSave.player, hp: 490000, maxHp: 980000 };
+    const oldRun = {
+      ...advancedSave, time: 240, nextBoss: 1, bosses: defeated ? [] : [knight],
+      killsBy: defeated ? [[knight.id, 1]] : [],
+    };
+    const resumed = await page.evaluate(async save => {
+      await window.glastTest.launch("glast_heim", save);
+      const game = window.glastTest.world();
+      game.walk.updateFlow(game.player.x, game.player.y);
+      game.time = game.waveTime = 360;
+      game.spawn(.05);
+      return game.bosses.map(b => [b.def.id, b.def.level, b.hp, b.maxHp, b.damage]);
+    }, oldRun);
+    const general = ["skeleton_general", 55, 1190000, 1190000, 51];
+    assert.deepEqual(resumed, defeated ? [general] : [["abysmal_knight", 54, 490000, 980000, 49], general]);
+  }
+  // Compare the picker to scheduled spawns without picking upgrades between bosses.
+  for (const mode of ["easy", "normal", "strong"]) {
+    const spawned = await page.evaluate(async mode => {
+      await window.glastTest.launch("glast_heim");
+      const game = window.glastTest.world();
+      game.setDifficulty({ ...game.difficulty, easy: Number(mode === "easy"), bossUp: Number(mode === "strong") });
+      game.walk.updateFlow(game.player.x, game.player.y);
+      return [180, 360, 540].map(time => {
+        game.time = game.waveTime = time;
+        game.spawn(.05);
+        const boss = game.bosses.at(-1);
+        return [boss.def.id, boss.def.level, boss.hp, boss.maxHp, boss.damage];
+      });
+    }, mode);
+    assert.deepEqual(spawned, bosses.map(b => [b.id, b.level, b[mode][0], ...b[mode]]), mode);
+  }
   await page.evaluate(() => window.glastTest.launch("labyrinth"));
   assert.equal(await page.evaluate(() => !!window.glastTest.world().glastStory), false);
   await page.evaluate(() => window.glastTest.make("glast-browser-skip", "wizard", true, 1, { jobLevel: 49 }));

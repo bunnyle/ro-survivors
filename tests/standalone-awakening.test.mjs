@@ -24,12 +24,15 @@ test("Ninja and Gunslinger awaken by clearing Prontera Castle; other classes nev
 });
 
 test("an awakened character's Job Lv cap is 100, and Job Lv 51-100 cost what 1-50 do", () => {
+  const awakened = ninja({ stagesCleared: ["prt_castle"] });
   assert.equal(jobLevelCap(ninja(), 50), 50);
-  assert.equal(jobLevelCap(ninja({ stagesCleared: ["prt_castle"] }), 50), 100);
+  assert.equal(jobLevelCap(awakened, 50), 100);
   assert.equal(jobLevelCap(undefined, 50), 50);
-  for (const level of [1, 25, 50]) assert.equal(jobExpLevel(level), level);
-  assert.equal(jobExpLevel(51), 1);
-  assert.equal(jobExpLevel(99), 49);
+  for (const level of [1, 25, 50]) assert.equal(jobExpLevel(level, awakened), level);
+  assert.equal(jobExpLevel(51, awakened), 1);
+  assert.equal(jobExpLevel(99, awakened), 49);
+  const paladin = { job: "crusader", advancedJob: "paladin", stagesCleared: ["prt_castle", "glast_heim"] };
+  for (let level = 50; level < 100; level++) assert.equal(jobExpLevel(level, paladin), level);
 });
 
 test("an awakened body: 2nd-job HP, power growth rank and skill slots", () => {
@@ -49,7 +52,7 @@ test("the game reads the awakening for job caps, stats, skill slots and the cast
   assert.ok(main.includes("i=awakenRank$(o.rank,this.look)") && main.includes("Nm(e,awakenRank$(s.rank,this.look),s.id)"));
   assert.ok(main.includes("get maxSkills(){return GE(awakenRank$(this.classDef.rank,this.look))}"));
   assert.match(main, /if\(h&&awakeningJob\$\(t\.classDef\.id\)\)\{[^}]*h\.awakened=!0,t\.recomputeStats\(\)/);
-  assert.ok(linker.includes("function VQ(t){const e=xC*awakenExpLevel$(t);"));
+  assert.ok(linker.includes("function VQ(t,character){const e=xC*awakenExpLevel$(t,character);"));
   // Back on a first-job stage an awakened character loses Job EXP tenfold per level, as a 2nd job does.
   assert.ok(main.includes("this.jobDecay=(t.jobRank??1)<awakenRank$(e.job?_e(e.job).rank:1,{awakened:awakened$(e)})?tR:jobHalving}"));
   for (const line of ["Aun así, no irás a Geffen tal como estás. Deja que despierte lo que llevas dentro.",

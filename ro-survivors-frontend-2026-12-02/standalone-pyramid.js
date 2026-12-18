@@ -1,3 +1,5 @@
+import { addGearDrops } from "./extensions/gear.js";
+
 // Native Pyramid monsters use the preceding wave roles' combat budget. Stage
 // level scaling remains local to Pyramid and never alters shared definitions.
 export const PYRAMID_MONSTERS = Object.freeze([
@@ -21,15 +23,17 @@ export const PYRAMID_GEAR_SOURCES = Object.freeze({
 });
 
 export function registerPyramidGearDrops(table) {
-  for (const [id, source] of Object.entries(PYRAMID_GEAR_SOURCES)) {
-    if (Object.hasOwn(table, id)) continue;
-    if (!Array.isArray(table[source])) throw new TypeError(`Missing Pyramid gear source: ${source}`);
-    table[id] = table[source].map(entry => ({ ...entry }));
-  }
+  addGearDrops(table, PYRAMID_GEAR_SOURCES);
+}
+
+// The laboratory story and regular expedition share the same narrow corridors.
+export function usesSweptMovement(game) {
+  const map = game.script?.map;
+  return game.stageId === "pyramid" || map === "lhz_dun01" || map === "lhz_dun01_arena";
 }
 
 export function canPyramidMeleeHit(game, enemy, target) {
-  return game.stageId !== "pyramid" || !game.walk
+  return !usesSweptMovement(game) || !game.walk
     || game.walk.lineClear(enemy.x, enemy.y, target.x, target.y);
 }
 
@@ -71,13 +75,13 @@ export function pyramidClearance(walk, x, y, cellSize = 32, radius = cellSize / 
 
 // Dash and leap skills place the player directly (Charge Attack, Shield
 // Charge, New Moon Kick), checking only where they land. After each tick,
-// undo any part of the player's move that entered or crossed a Pyramid wall:
+// undo any part of the player's move that entered or crossed a wall:
 // the player stops at the wall instead of appearing on its far side. Walking
 // is already swept, never ends inside a wall and moves less than a cell per
 // tick, so it is left alone; jumping a wall takes a move of more than a cell.
 export function keepPyramidPlayerOnSide(game, x, y, cellSize = 32) {
   const walk = game.walk, player = game.player;
-  if (game.stageId !== "pyramid" || !walk || !player || !walk.walkable(x, y)) return false;
+  if (!usesSweptMovement(game) || game.state === "cutscene" || !walk || !player || !walk.walkable(x, y)) return false;
   if (walk.walkable(player.x, player.y) && (Math.hypot(player.x - x, player.y - y) <= cellSize
       || walk.lineClear(x, y, player.x, player.y))) return false;
   [player.x, player.y] = walk.resolveSwept(x, y, player.x, player.y);
@@ -89,7 +93,7 @@ export function pyramidSummonId(game, boss, id) {
 }
 
 export function pyramidChargeDistance(game, x, y, angle, requested) {
-  if (game.stageId !== "pyramid" || !game.walk) return requested;
+  if (!usesSweptMovement(game) || !game.walk) return requested;
   if (!Number.isFinite(requested) || requested <= 0) return 0;
   const dx = Math.cos(angle), dy = Math.sin(angle), bounds = game.bounds;
   let distance = 0, previousX = x, previousY = y;
@@ -137,7 +141,7 @@ export function restorePyramidResource(game, saved) {
 }
 
 export function pyramidMoveDistance(game, x, y, distance) {
-  const point = game.stageId === "pyramid" ? game.movePath?.[0] : null;
+  const point = usesSweptMovement(game) ? game.movePath?.[0] : null;
   return point ? Math.min(distance, Math.hypot(point.x - x, point.y - y)) : distance;
 }
 
@@ -151,9 +155,7 @@ export const PYRAMID_WAVES = Object.freeze([
 ].map(wave => Object.freeze({ ...wave, pool: Object.freeze(wave.pool) })));
 
 // Native-map party stages whose monsters use the party flow field below.
-// Orc Village's houses and fences and Labyrinth Forest's tree walls block
-// sight the same way Pyramid walls do.
-const PARTY_FLOW_STAGES = new Set(["pyramid", "orc_village", "labyrinth"]);
+const PARTY_FLOW_STAGES = new Set(["pyramid", "orc_village", "labyrinth", "glast_heim", "geffen_dungeon"]);
 
 // Party Pyramid: the native flow field starts from the local player only, so a
 // monster chasing a teammate behind a wall would walk toward the host instead.
@@ -205,9 +207,7 @@ export function updatePyramidPartyFlow(game) {
   return true;
 }
 
-// The party member whose part of the flow field holds this monster, or null
-// outside party Pyramid, Orc Village and Labyrinth Forest (the caller keeps its
-// straight-line choice).
+// Keep the caller's straight-line choice when there is no party flow field.
 export function pyramidPartyChaseTarget(game, enemy) {
   const walk = game.walk;
   if (!PARTY_FLOW_STAGES.has(game.stageId) || !walk || !game.coop || walk.flowCell !== MULTI_FLOW) return null;

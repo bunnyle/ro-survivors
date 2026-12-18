@@ -24,7 +24,7 @@ def bgm_name(client, map_name):
     raise KeyError(f"No BGM for {map_name}")
 
 
-def import_native_stage(MAP, FOLDER, MONSTERS, description):
+def import_native_stage(MAP, FOLDER, MONSTERS, description, *, crop=None, minimap_path=None, npcs=(), variants=None):
     """MONSTERS: (asset id, client sprite name) pairs to import into sprites/FOLDER/."""
     parser = argparse.ArgumentParser(description=description)
     parser.add_argument("--source", type=Path, required=True)
@@ -41,9 +41,16 @@ def import_native_stage(MAP, FOLDER, MONSTERS, description):
     with tempfile.TemporaryDirectory(prefix=f"{FOLDER}-import-", dir=ASSETS.parent.parent/"test-results") as temporary:
         stage = Path(temporary)
         (stage/f"sprites/{FOLDER}").mkdir(parents=True)
-        report = build_map(client, stage/f"maps/{MAP}", name=MAP, map_id=MAP)
+        report = build_map(client, stage/f"maps/{MAP}", name=MAP, map_id=MAP, crop=crop, minimap_path=minimap_path)
+        if variants:
+            # Generate related maps in the same staging directory and provenance report.
+            report["variants"] = variants(stage/f"maps/{MAP}")
+            for key, variant in report["variants"].items():
+                manifest["maps"][key] = f"maps/{MAP}/" + variant["file"]
         monsters = [build_sprite(client, name, stage/f"sprites/{FOLDER}", manifest, source=f"data/sprite/몬스터/{source}",
                                  sound_files=sound_files, folder=FOLDER, truecolor=True) for name, source in MONSTERS]
+        actors = [build_sprite(client, name, stage/f"sprites/{FOLDER}", manifest, source=f"data/sprite/npc/{source}",
+                               sound_files=sound_files, folder=FOLDER, truecolor=True, states=("idle",)) for name, source in npcs]
         for relative in [f"maps/{MAP}", f"sprites/{FOLDER}", f"sounds/{FOLDER}"]:
             src, dest = stage/relative, ASSETS/relative
             if dest.exists():
@@ -73,13 +80,18 @@ def import_native_stage(MAP, FOLDER, MONSTERS, description):
         data = (ASSETS/relative).read_bytes()
         shared.append({"file": relative, "bytes": len(data), "sha256": hashlib.sha256(data).hexdigest()})
     sources = list(client.used.values())
+    if minimap_path:
+        sources.append({"origin": "user-supplied screenshot", **next(
+            item for item in outputs if item["file"] == f"maps/{MAP}/minimap.png")})
     sources.append({"file": bgm_source.relative_to(root).as_posix(), "bytes": len(bgm_bytes),
                     "sha256": hashlib.sha256(bgm_bytes).hexdigest()})
     dump(ASSETS/f"maps/{MAP}/import-provenance.json", {
         "installer": "RAGNAROK_261002.exe", "installerSHA256": "3d4202eb52b885b94b4e84b40ae5669b97d0c3649a8302f2246d0d1af0e1dc71",
         "map": report, "bgm": {"track": track, "source": f"data/mp3nametable.txt → {MAP}.rsw"},
-        "monsters": monsters, "sources": sources, "outputs": outputs, "sharedOutputs": shared, "missing": [],
-        "notes": "Native GND/RSW/GAT map, client minimap, the map's own BGM, SPR pixels (indexed and truecolor) and ACT timing. "
+        "monsters": monsters, **({"npcs": actors} if actors else {}),
+        "sources": sources, "outputs": outputs, "sharedOutputs": shared, "missing": [],
+        "notes": "Native GND/RSW/GAT map, " + ("user-supplied minimap" if minimap_path else "client minimap") +
+                 ", the map's own BGM, SPR pixels (indexed and truecolor) and ACT timing. "
                  "Lossless packing only; no generated artwork or custom recoloring."})
     print(json.dumps({"map": report, "bgm": track, "monsters": monsters}, ensure_ascii=False))
 

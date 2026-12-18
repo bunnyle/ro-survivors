@@ -1,0 +1,73 @@
+-- For a disposable Supabase database with cloud-save-protection and cloud-handoff.
+begin;
+set local plpgsql.check_asserts = on;
+do $$
+declare
+  player uuid := gen_random_uuid();
+  other_player uuid := gen_random_uuid();
+  desktop uuid := gen_random_uuid();
+  mobile uuid := gen_random_uuid();
+  first_login jsonb := jsonb_build_object('sub',player,'session_id',gen_random_uuid());
+  next_login jsonb := jsonb_build_object('sub',player,'session_id',gen_random_uuid());
+  unrelated jsonb := jsonb_build_object('sub',other_player,'session_id',gen_random_uuid());
+  request uuid := gen_random_uuid();
+  first_lease uuid;
+  next_lease uuid;
+  head jsonb;
+  progress jsonb := '{"format":"ro-survivors-save","version":1,"data":{"ro-survivors.characters.v1":[]}}';
+begin
+  insert into auth.users(id) values (player),(other_player);
+  set local role authenticated;
+  assert not has_function_privilege('anon','public.ro_cloud_handoff(text,uuid,uuid,uuid)','execute');
+  assert not has_table_privilege('authenticated','public.ro_cloud_handoffs','select');
+  perform set_config('request.jwt.claims', first_login::text, true);
+  first_lease := (public.ro_cloud_claim(desktop)->>'lease_id')::uuid;
+  perform set_config('request.jwt.claims', next_login::text, true);
+  assert public.ro_cloud_handoff('request',mobile,request) = 'waiting';
+  assert public.ro_cloud_handoff('request',mobile,request) = 'waiting';
+  assert public.ro_cloud_handoff('request',gen_random_uuid(),gen_random_uuid()) = 'busy';
+  assert public.ro_cloud_handoff('status',mobile,request) = 'waiting';
+  assert public.ro_cloud_handoff('status',gen_random_uuid(),request) = 'stale';
+  assert public.ro_cloud_handoff('force',mobile,request) = 'waiting';
+  assert public.ro_cloud_handoff('finish',desktop,request,first_lease) = 'stale';
+  perform set_config('request.jwt.claims', unrelated::text, true);
+  assert public.ro_cloud_handoff('force',mobile,request) = 'available';
+  perform set_config('request.jwt.claims', first_login::text, true);
+  assert public.ro_cloud_handoff('check',desktop,request,first_lease) = 'ready';
+  assert public.ro_cloud_handoff('finish',desktop,request,gen_random_uuid()) = 'stale';
+  head := public.ro_cloud_commit(first_lease,null,progress);
+  assert public.ro_cloud_handoff('finish',desktop,request,first_lease) = 'moved';
+  assert (select count(*) from public.ro_cloud_history where revision=(head->>'revision')::uuid and save=progress)=1;
+  assert public.ro_cloud_commit(first_lease,(head->>'revision')::uuid,progress) = '{"locked":true}'::jsonb;
+  assert not public.ro_cloud_release(first_lease);
+  assert public.ro_cloud_claim(desktop) = '{"locked":true}'::jsonb;
+  perform set_config('request.jwt.claims', next_login::text, true);
+  assert public.ro_cloud_claim(mobile)->'head' = head;
+  assert public.ro_cloud_handoff('status',mobile,request) = 'available';
+  next_lease := (public.ro_cloud_claim(mobile)->>'lease_id')::uuid;
+  assert next_lease <> first_lease;
+  perform set_config('request.jwt.claims', first_login::text, true);
+  request := gen_random_uuid();
+  assert public.ro_cloud_handoff('request',desktop,request) = 'waiting';
+  reset role;
+  update public.ro_cloud_handoffs set requested_at = clock_timestamp()-interval '5 seconds'
+    where owner_id=player;
+  set local role authenticated;
+  assert public.ro_cloud_handoff('force',desktop,gen_random_uuid()) = 'stale';
+  assert public.ro_cloud_handoff('force',gen_random_uuid(),request) = 'stale';
+  assert public.ro_cloud_handoff('force',desktop,request) = 'moved';
+  assert (select count(*) from public.ro_cloud_history where owner_id=player)=1;
+  assert public.ro_cloud_claim(desktop)->'head' = head;
+  perform set_config('request.jwt.claims', next_login::text, true);
+  assert public.ro_cloud_handoff('finish',mobile,request,next_lease) = 'stale';
+  assert public.ro_cloud_commit(next_lease,(head->>'revision')::uuid,progress) = '{"locked":true}'::jsonb;
+  assert public.ro_cloud_handoff('request',mobile,gen_random_uuid()) = 'waiting';
+  reset role;
+  update public.ro_cloud_handoffs set requested_at = clock_timestamp()-interval '25 seconds'
+    where owner_id=player;
+  set local role authenticated;
+  assert public.ro_cloud_handoff('request',mobile,gen_random_uuid()) = 'waiting';
+  reset role;
+end;
+$$;
+rollback;

@@ -1,3 +1,25 @@
+/* The roster keeps the splash behind its transparent menu. Phone portrait
+   crops the same artwork separately to align the horizon with the sprites. */
+:root {
+  --entry-field: url("./assets/stages/prontera.jpg") 55% center / cover no-repeat;
+}
+
+#splash .sp-bg {
+  background: var(--entry-field);
+  filter: none;
+}
+
+/* The original blur mask and tower lighting only fit the Geffen artwork. */
+#splash .sp-bg::before {
+  content: none;
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+#splash .sp-veil,
+#splash.menu .sp-veil {
+  background: linear-gradient(transparent 56%, rgb(19 38 33 / 20%) 76%, rgb(19 38 33 / 48%));
+}
+
 /* Keep the existing logo and native RO windows. The second row gives the
    latest release its own reading space without covering the play controls. */
 #splash:has(#sp-today:not([hidden])):not(.menu, .sp-updating, .sp-checking) {
@@ -212,4 +234,15 @@
   #splash:has(#sp-today:not([hidden])):not(.menu, .sp-updating, .sp-checking) > :is(.sp-bg, .sp-veil, .sp-motes, #sp-parade, #sp-parade-fly) {
     position: fixed;
   }
+}
+
+/* Give occupied slots an explicit loading state on a cold connection. */
+#slots .slot canvas[aria-busy="true"] {
+  background: radial-gradient(circle, #839dcf 2px, transparent 3px) center / 10px 10px no-repeat,
+              radial-gradient(circle, #b2c5e7 2px, transparent 3px) calc(50% - 10px) center / 10px 10px no-repeat,
+              radial-gradient(circle, #6283bb 2px, transparent 3px) calc(50% + 10px) center / 10px 10px no-repeat;
+}
+#slots .slot canvas[data-pose="unavailable"] {
+  background: linear-gradient(45deg, transparent 45%, #839dcf 46% 54%, transparent 55%) center / 16px 16px no-repeat,
+              linear-gradient(-45deg, transparent 45%, #839dcf 46% 54%, transparent 55%) center / 16px 16px no-repeat;
 }

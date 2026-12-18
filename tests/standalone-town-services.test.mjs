@@ -24,14 +24,17 @@ test('every central-plaza service has a south-gate slot on reachable ground, apa
   // the layout's centre line runs through its middle.
   const axis=area.spawn.x+TOWN_GATE_DX,wall=area.spawn.y-24;
   assert.deepEqual([-2.5,-1.5,-0.5,0.5,1.5,2.5].map(dx=>area.contains(axis+dx,wall)),[false,true,true,true,true,false]);
+  const dungeon=townServicePosition(area,'event'),host=townServicePosition(area,'festival');
+  assert.ok(dungeon.y<host.y && Math.abs(dungeon.x-host.x)<=2,'the special dungeon is behind the festival host');
+  assert.equal(area.contains(dungeon.x,dungeon.y-1),false,'the dungeon stands on the last walkable row before the wall');
+  assert.ok(area.lineClear(host,dungeon));
 });
 
 test('the plaza mirrors the fountain plaza: two arcs around the gate path, each side with its Prontera company',()=>{
   const east=['captain','smith','jeweler','vendor','armory'],west=['chronicle','petkeeper','stylist','presets','librarian'];
-  // The battle NPCs stand at the head of the plaza: Ms008 on the gate path,
-  // the festival host east of it, like the fountain's festival host.
+  // Both battle NPCs stand east of the gate path.
   assert.deepEqual(Object.keys(TOWN_PLAZA_LAYOUT).sort(),[...east,...west,'event','festival'].sort());
-  assert.equal(TOWN_PLAZA_LAYOUT.event.x,0);assert.ok(TOWN_PLAZA_LAYOUT.festival.x>0);
+  assert.ok(TOWN_PLAZA_LAYOUT.event.x>0 && TOWN_PLAZA_LAYOUT.festival.x>0);
   const arcTop=Math.min(...[...east,...west].map(id=>TOWN_PLAZA_LAYOUT[id].y));
   for(const id of ['event','festival'])assert.ok(TOWN_PLAZA_LAYOUT[id].y<=arcTop,id);
   for(const id of east)assert.ok(TOWN_PLAZA_LAYOUT[id].x>0,id);

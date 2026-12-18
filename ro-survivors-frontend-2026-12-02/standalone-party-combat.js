@@ -1,3 +1,32 @@
+import {captureBossFury} from "./standalone-boss-fury.js";
+import {summonPowerRow} from "./standalone-boss-summons.js";
+
+// Spawn rows are also used to rebuild the battlefield after reconnecting.
+// Keep summon power at index 7. A negative burst time means phase one,
+// zero means the boss is enraged and the invulnerable part has ended.
+export function partySpawnExtras(game, enemy) {
+  if (!enemy.tierFury && !enemy.def.bossMelee) return summonPowerRow(enemy);
+  const timers = captureBossFury(game, enemy);
+  return [enemy.summonPower ?? 1, timers.furyLeft ?? -1, timers.frenzyCooldownLeft ?? 0,
+    timers.frenzyLeft ?? 0, timers.meleeCooldown ?? 0];
+}
+
+export function partyBossTimers(row) {
+  const [furyLeft, frenzyCooldownLeft, frenzyLeft, meleeCooldown] = row.slice(8);
+  return {tierFury:furyLeft >= 0, furyLeft, frenzyCooldownLeft, frenzyLeft, meleeCooldown};
+}
+
+// A 2x client can land a large hit before the host has seen it. An older
+// HP snapshot must not undo that hit and look like a burrow. A real refill
+// raises the host's own bar or arrives while Maya is hidden underground.
+export function mayaReplicaHp(enemy, hp, hidden) {
+  const previous = enemy.wbHostHp ?? enemy.maxHp;
+  enemy.wbHostHp = hp;
+  if (hp > enemy.hp + enemy.maxHp * .1 && (hidden || hp > previous))
+    return hp;
+  return Math.min(enemy.hp, hp);
+}
+
 // Preserve locally dealt damage when a host snapshot arrives before sendHits.
 // The original netHp baseline is otherwise overwritten by netUpdate.
 export function capturePendingPartyDamage(enemy) {
@@ -16,18 +45,72 @@ export function takePendingPartyDamage(enemy) {
   return pending + damage;
 }
 
-// Receipts come from the room service, including catch-up after reconnect.
-// Keep this set for the complete battle, across host handoffs and transports.
-// Drops show in the corner feed, so receiving one never pauses this player
-// or makes the rest of the party wait.
+// One shared drop roll. Replace only the host's Stem Worm bonus with the
+// party mean, using the same participants as the shared EXP multiplier.
+export function partyExtraGemChance(stats, mates) {
+  const own = stats.ext.stemWormChance ?? 0;
+  let points = Math.round(own * 100), players = 1;
+  for (const mate of mates.values()) {
+    if (!mate.avatar.player) continue;
+    points += mate.stemWormPct ?? 0;
+    players++;
+  }
+  return stats.extraGemChance - own + points / (100 * players);
+}
+
+// The room echoes each pickup to the host too. A victory can happen in the
+// very tick that sent it. Only confirmed receipts can enter the run inventory.
 export function createSharedPartyLoot(game) {
-  const received = new Set();
+  const received = new Set(), pending = new Set();
+  let resume = null, timer, reconnecting = false;
+
+  // The transport owns its reconnect deadline. Do not time out in the
+  // background while it is still able to replay the room's receipts.
+  function watchReceipts() {
+    clearTimeout(timer);
+    if (resume && !reconnecting) timer = setTimeout(drain, 25000);
+  }
+
+  function drain() {
+    clearTimeout(timer);
+    const done = resume;
+    resume = null;
+    pending.clear();
+    done?.();
+  }
+
   return {
+    send(link, loot) {
+      const sent = link.shareLoot?.(loot);
+      // Meat has no end-of-run reward. A local transport
+      // can also deliver a receipt synchronously, before shareLoot returns.
+      if (sent && loot.kind !== "meat" && !received.has(loot.id)) pending.add(loot.id);
+      return sent;
+    },
     receive(loot) {
       if (!loot || received.has(loot.id)) return false;
       received.add(loot.id);
       game.netGot(loot.kind,loot.value,loot.ref,loot.quality,{sharedPartyLoot:true},loot.src??"");
+      if (pending.delete(loot.id) && !pending.size && resume) drain();
       return true;
+    },
+    connection(status) {
+      if (status === "fatal") return drain();
+      reconnecting = status !== "online";
+      watchReceipts();
+    },
+    deferSettlement(done) {
+      if (!pending.size) return false;
+      if (!resume) {
+        resume = done;
+        // Bound the wait for a missing or rejected receipt on a live link.
+        watchReceipts();
+      }
+      return true;
+    },
+    close() {
+      resume = null;
+      drain();
     },
   };
 }

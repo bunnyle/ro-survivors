@@ -13,12 +13,10 @@ export const TOWN_GATE_DX = -4.5;
 // petkeeper, stylist, presets and librarian on the west. The arcs start below
 // the guard house and the trees beside the gate, leaving the gate path open;
 // players arrive between them, as at the fountain. dir faces the path.
-// The NPCs that start a battle stand at the head of the plaza, as the festival
-// host and Ms008 stand by the fountain: the special dungeon ("event", its id
-// in Prontera) on the gate path between the captain and the chronicle, the
-// festival host nearer the gate on the east.
+// The special dungeon NPC stands against the wall behind the festival host.
+// Offset it to the east so the host's label clears its sprite.
 export const TOWN_PLAZA_LAYOUT = Object.freeze({
-  event: { x: 0, y: -15, dir: 0 },
+  event: { x: 9, y: -23, dir: 0 },
   festival: { x: 7, y: -18, dir: 1 },
   chronicle: { x: -4, y: -15, dir: 7 },
   captain: { x: 4, y: -15, dir: 0 },
@@ -42,8 +40,7 @@ export function townPlazaPosition(area, id) {
 
 // Players arrive on the gate path in the middle of the plaza, spread over a
 // few cells so a crowd does not stack on one point. Every arrival point is
-// out of talking range of every NPC, and a desktop view from it shows the
-// whole plaza with the names at its head below the top-centre 快速組隊 button.
+// out of talking range of every NPC.
 export const TOWN_ARRIVAL = Object.freeze({ x: 0, y: -8.5, spreadX: 4, spreadY: 2 });
 // The lobby offers to talk with an NPC within 170 px: 5.3 collision cells.
 export const TOWN_TALK_RANGE = 170 / 32;

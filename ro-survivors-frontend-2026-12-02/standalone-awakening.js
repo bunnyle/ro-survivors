@@ -31,9 +31,9 @@ export function jobLevelCap(character, cap) {
   return isAwakened(character) ? AWAKENING.jobCap : cap;
 }
 
-// Job Lv 51-100 cost what Job Lv 1-50 do.
-export function jobExpLevel(level) {
-  return level > AWAKENING.firstCap ? level - AWAKENING.firstCap : level;
+// Only an awakened character repeats the earlier Job EXP curve above Job Lv 50.
+export function jobExpLevel(level, character) {
+  return isAwakened(character) && level > AWAKENING.firstCap ? level - AWAKENING.firstCap : level;
 }
 
 // A battle's look carries the awakening (see awakenedLook) for its stats.

@@ -18,31 +18,41 @@ export async function verifyMount(page) {
       const sheets = await t.Ta(t.Cn(saved), saved.look, t.Qs(saved));
       check(sheets.body?.actions?.idle, `The ${job} riding sprite does not load`);
       out[job] = t.Cn(saved);
+
+      // A Peco hides both shield layers without unequipping the shield.
+      for (const gender of ["m", "f"]) {
+        const sword = t.Lh(1101), shield = t.Lh(2103);
+        const c = { ...saved, look: { ...saved.look, gender }, inventory: [sword, shield],
+          equipped: { weapon: sword.uid, shield: shield.uid }, talents: { ...saved.talents } };
+        const defense = equipped => {
+          const stats = { def: 0, ext: {} };
+          t.yg({ ...c, equipped }).applyStats(stats);
+          return stats.def;
+        };
+        for (const mounted of [true, false]) {
+          if (!mounted) delete c.talents[id];
+          const body = t.Cn(c), equip = t.Qs(c);
+          check(equip.shield === shield.itemId && t.yg(c).shield, `${body} lost its equipped shield`);
+          const bonus = defense(c.equipped) - defense({ weapon: sword.uid });
+          check(bonus > 0 && Math.abs(bonus - t.kn(shield).def) < .001, `${body} lost shield defense`);
+          for (const advancedOutfit of [false, true]) {
+            const parts = await t.Ta(body, { ...c.look, advancedOutfit }, equip);
+            for (let dir = 0; dir < 8; dir++) {
+              for (const frame of parts.body.actions.ready.dirs[dir].keys()) {
+                const { layers } = t.RE(parts, "ready", dir, frame, 0);
+                const layer = layers.find(l => l.role === "shieldFront" || l.role === "shieldBack");
+                const pose = `${body}/${gender}/${advancedOutfit ? "advanced" : "normal"}/${dir}/${frame}`;
+                if (mounted) check(!layer, `Unexpected shield on ${pose}`);
+                else check(layer?.x === 0 && layer.y === 0, `Missing or misplaced shield on ${pose}`);
+                check(layers.some(l => l.role === "weapon"), `Missing sword on ${pose}`);
+              }
+            }
+          }
+        }
+      }
     }
     return out;
   });
   assert.deepEqual(report, { knight: "knight_peco", crusader: "crusader_peco" });
-  report.shield = await page.evaluate(async () => {
-    const t = window.__roTest, check = (ok, message) => { if (!ok) throw Error(message); };
-    const look = { gender: "m", hair: 1, hairColor: 0, cloth: 0 }, equip = { shield: 2101 };
-    const shieldAt = (sheets, dir) => {
-      const layer = t.RE(sheets, "ready", dir, 0, 0).layers.find(l => l.role.startsWith("shield"));
-      return layer && [layer.x, layer.y];
-    };
-    const out = {};
-    for (const job of ["knight", "crusader"]) {
-      const plain = await t.Ta(job, look, equip), ride = await t.Ta(`${job}_peco`, look, equip);
-      check(!plain.shieldBase, `A ${job} on foot moves its shield`);
-      check(ride.shieldBase, `A ${job} on a Peco does not know where its borrowed shield sat`);
-      out[job] = [0, 3].map(dir => {
-        check(String(shieldAt(plain, dir)) === "0,0", `A ${job} on foot draws its shield away from the body`);
-        return shieldAt(ride, dir);
-      });
-    }
-    return out;
-  });
-  // A Peco rider borrows the shield drawn for the job on foot. It moves with
-  // the rider, by how far the rider's anchor sits from the body on foot.
-  assert.deepEqual(report.shield, { knight: [[2, -21], [8, -21]], crusader: [[11, -25], [13, -19]] });
   return report;
 }

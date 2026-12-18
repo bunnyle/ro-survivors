@@ -1,0 +1,40 @@
+commit,service_worker,downlink_Mbps,latency_ms,trial,start_buttons_ready_ms,same_origin_at_ready,encoded_body_bytes_at_ready,decoded_body_bytes_at_ready,wasm_before_ready,battle_start_to_map_ready_ms,navigation_to_map_ready_ms,wasm_by_battle,test_instrumentation
+738b77f,off,unlimited,0,0,6153,170,7306099,15852719,0,,,,unmodified
+59a93a0,off,unlimited,0,0,630,108,3245185,8061223,0,,,,unmodified
+1d26148,off,unlimited,0,0,532,109,3248136,8069424,0,,,,unmodified
+738b77f,on,20,30,1,4832,170,11470346,15852719,0,,,,unmodified
+59a93a0,on,20,30,1,2342,106,3188617,7999972,0,,,,unmodified
+1d26148,on,20,30,1,2127,109,3252819,8069424,0,,,,unmodified
+1d26148,on,20,30,2,2179,107,3191568,8008173,0,,,,unmodified
+59a93a0,on,20,30,2,2179,106,3188617,7999972,0,,,,unmodified
+738b77f,on,20,30,2,4350,170,11470346,15852719,0,,,,unmodified
+59a93a0,on,20,30,3,2120,108,3249868,8061223,0,,,,unmodified
+1d26148,on,20,30,3,2104,107,3191568,8008173,0,,,,unmodified
+738b77f,on,20,30,3,3915,170,11470346,15852719,0,,,,unmodified
+738b77f,on,20,30,4,4152,172,11531597,15913970,0,,,,unmodified
+1d26148,on,20,30,4,2088,107,3191568,8008173,0,,,,unmodified
+59a93a0,on,20,30,4,2037,106,3188617,7999972,0,,,,unmodified
+1d26148,on,20,30,5,2335,108,3193254,8014542,0,,,,unmodified
+738b77f,on,20,30,5,7585,172,11531597,15913970,0,,,,unmodified
+59a93a0,on,20,30,5,2269,106,3188617,7999972,0,,,,unmodified
+59a93a0,on,20,30,6,2168,108,3249868,8061223,0,,,,unmodified
+738b77f,on,20,30,6,4929,170,11470346,15852719,0,,,,unmodified
+1d26148,on,20,30,6,2255,107,3191568,8008173,0,,,,unmodified
+738b77f,off,20,30,1,9201,171,7307995,15859525,0,5478,14763,0,auto-start knight in Prontera
+59a93a0,off,20,30,1,2010,106,3188819,8000409,0,5574,7605,0,auto-start knight in Prontera
+1d26148,off,20,30,1,1974,107,3191773,8008610,0,5702,7696,1,auto-start knight in Prontera
+1d26148,off,20,30,2,2097,107,3191773,8008610,0,5584,7703,1,auto-start knight in Prontera
+59a93a0,off,20,30,2,2159,106,3188819,8000409,0,5578,7760,0,auto-start knight in Prontera
+738b77f,off,20,30,2,8818,170,7306309,15853156,0,5504,14348,0,auto-start knight in Prontera
+59a93a0,off,20,30,3,2614,106,3188819,8000409,0,5557,8236,0,auto-start knight in Prontera
+1d26148,off,20,30,3,2217,107,3191773,8008610,0,5586,7828,1,auto-start knight in Prontera
+738b77f,off,20,30,3,8589,170,7306309,15853156,0,5525,14140,0,auto-start knight in Prontera
+738b77f,off,20,30,4,8443,170,7306309,15853156,0,5543,14019,0,auto-start knight in Prontera
+1d26148,off,20,30,4,2240,107,3191773,8008610,0,5576,7880,1,auto-start knight in Prontera
+59a93a0,off,20,30,4,2666,107,3190505,8006778,0,5475,8212,0,auto-start knight in Prontera
+1d26148,off,20,30,5,2113,107,3191773,8008610,0,5534,7715,1,auto-start knight in Prontera
+738b77f,off,20,30,5,8832,170,7306309,15853156,0,5460,14322,0,auto-start knight in Prontera
+59a93a0,off,20,30,5,2103,106,3188819,8000409,0,5566,7693,0,auto-start knight in Prontera
+59a93a0,off,20,30,6,2071,106,3188819,8000409,0,5563,7657,0,auto-start knight in Prontera
+738b77f,off,20,30,6,9230,170,7306309,15853156,0,5539,14795,0,auto-start knight in Prontera
+1d26148,off,20,30,6,2028,107,3191773,8008610,0,5576,7626,1,auto-start knight in Prontera

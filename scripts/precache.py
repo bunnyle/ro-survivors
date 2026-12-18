@@ -12,6 +12,7 @@ import argparse
 import base64
 import hashlib
 import json
+import re
 from pathlib import Path
 import sys
 
@@ -36,7 +37,9 @@ def shell_paths(root):
     names = {"index.html"}
     names.update(path.name for path in root.iterdir()
                  if path.is_file() and path.suffix in {".js", ".css", ".json"} and path.name not in NOT_SHELL)
-    for folder, suffixes in (("build", None), ("app-icons", None), ("vendor", {".js"})):
+    for folder, suffixes in (("build", None), ("extensions", {".js", ".css", ".json"}),
+                             ("splash/phone", {".png", ".svg"}),
+                             ("app-icons", None), ("vendor", {".js"})):
         directory = root / folder
         if directory.is_dir():
             names.update(path.relative_to(root).as_posix() for path in directory.rglob("*")
@@ -45,16 +48,74 @@ def shell_paths(root):
 
 
 def shell_manifest(root):
-    """[path, byte size] for each shell file, and an identity that changes when any of their bytes change."""
+    """Hash each response for HTTP cache reuse, and the entire shell for invalidation."""
     root = Path(root)
     entries, digest = [], hashlib.sha256()
     for name in shell_paths(root):
         body = (root / name).read_bytes()
-        entries.append([name, len(body)])
+        # Local test servers can override the connection settings at request time.
+        if name.endswith("-config.json"):
+            entries.append([name, len(body)])
+        else:
+            entries.append([name, len(body), hashlib.sha256(body).hexdigest()])
         digest.update(name.encode())
         digest.update(b"\0")
         digest.update(body)
     return entries, digest.hexdigest()[:12]
+
+
+def manifest_hash(path):
+    """Match JSON.stringify on manifest data, including integer item keys."""
+    def key_order(pair):
+        key = pair[0]
+        if re.fullmatch(r"0|[1-9][0-9]{0,9}", key):
+            return min(int(key), 2**32 - 1)
+        return 2**32 - 1
+
+    # JS enumerates array-index keys first and leaves other keys in input order.
+    manifest = json.loads(path.read_text(), object_pairs_hook=lambda pairs: dict(sorted(pairs, key=key_order)))
+    body = json.dumps(manifest, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
+    return hashlib.sha256(body.encode("utf-8")).hexdigest()
+
+
+def startup_manifest(root):
+    """Also cover the first visit, when the page can load before clients.claim()."""
+    index = root / "assets/startup-packs.json"
+    if not index.is_file():
+        if (root / "standalone-startup-assets.js").is_file():
+            raise TemplateError("Missing startup-packs.json. Run npm run build:startup.")
+        return []
+    try:
+        data = json.loads(index.read_text())
+    except ValueError as error:
+        raise TemplateError("Invalid startup-packs.json") from error
+    if not isinstance(data, dict) or data.get("version") not in (1, 2):
+        raise TemplateError("Invalid startup-packs.json")
+    legacy = data["version"] == 1
+    group = data if legacy else data.get("startup")
+    packs = group.get("packs") if isinstance(group, dict) else None
+    if not isinstance(packs, list) or not 1 <= len(packs) <= 32:
+        raise TemplateError("Invalid startup-packs.json pack list")
+    names = {"assets/manifest.json": None, "assets/startup-packs.json": None}
+    suffix = "json" if legacy else "bin"
+    for pack in packs:
+        digest = pack.get("sha256") if isinstance(pack, dict) else None
+        if not isinstance(digest, str) or not re.fullmatch(r"[0-9a-f]{64}", digest):
+            raise TemplateError("Invalid startup pack hash")
+        name = f"packs/startup-{digest[:16]}.{suffix}"
+        if pack.get("file") != name or "assets/" + name in names:
+            raise TemplateError("Invalid startup pack path in startup-packs.json")
+        names["assets/" + name] = digest
+    entries = []
+    for name, expected in names.items():
+        body = (root / name).read_bytes()
+        actual = hashlib.sha256(body).hexdigest()
+        if expected and actual != expected:
+            raise TemplateError(f"Corrupt startup pack: {name}")
+        entries.append([name, len(body), actual])
+    if data.get("manifestHash") != manifest_hash(root / "assets/manifest.json"):
+        raise TemplateError("Stale startup-packs.json manifestHash. Run npm run build:startup.")
+    return entries
 
 
 def asset_identity(folder):
@@ -95,6 +156,7 @@ def render(root):
     source = (root / "sw.js").read_text()
     check_template(source)
     entries, shell = shell_manifest(root)
+    entries.extend(startup_manifest(root))
     payload = base64.b64encode(json.dumps(entries, separators=(",", ":")).encode()).decode()
     return (source
             .replace(SHELL_TOKEN, "ro-shell-" + shell)

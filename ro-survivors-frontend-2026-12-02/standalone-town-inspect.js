@@ -71,6 +71,7 @@ export function createTownInspect({getNetwork,readProfile,show,system,timeout=80
     settle(null);remember(message.id,{profile:data.profile,hash,at:Date.now()});open(message.id,data.profile);
   }
   return {request,receive,
+    cancel(){settle(null);},
     // The player left, or this south gate reconnected: what we kept may be stale.
     forget(peerId){cache.delete(peerId);},
     get pending(){return !!waiting;},get cached(){return cache.size;},

@@ -6,9 +6,11 @@ const potionReceipts = new WeakMap();
 const positive = value => Number.isFinite(value) && value > 0 && value <= 1e9;
 
 function nearbyMates(game, range) {
-  if (!game.standaloneParty || !game.coop?.started || !game.coop.link?.online || game.player.dead) return [];
+  if (game.player.dead) return [];
+  const team=game.guildWar ?? game.coop;
+  if (!game.guildWar && (!game.standaloneParty || !team?.started || !team.link?.online)) return [];
   const radius = Math.max(0, Math.min(PARTY_HEAL_RANGE, range));
-  return [...game.coop.mates].filter(([,mate]) => mate.avatar?.player && !mate.down && mate.hp > 0 && mate.mhp > 0
+  return [...team.mates].filter(([,mate]) => mate.avatar?.player && !mate.down && mate.hp > 0 && mate.mhp > 0
     && Math.hypot(mate.avatar.x-game.player.x, mate.avatar.y-game.player.y) <= radius);
 }
 
@@ -17,12 +19,12 @@ export function hasInjuredPartyMate(game, range = PARTY_HEAL_RANGE) {
 }
 
 export function sharePartyHealPulse(game, baseHealing) {
-  if (!game.standaloneParty || !positive(baseHealing)) return;
+  if ((!game.standaloneParty && !game.guildWar) || !positive(baseHealing)) return;
   game.shareParty({src:"heal",heal:baseHealing*PARTY_HEAL_PULSE_ALLY_RATIO});
 }
 
 export function sharePartyHealingZone(game, source, x, y, radius, healing) {
-  if (!game.standaloneParty || !positive(healing)) return;
+  if ((!game.standaloneParty && !game.guildWar) || !positive(healing)) return;
   game.shareParty({src:source,heal:healing,area:[Math.round(x),Math.round(y),Math.round(Math.min(PARTY_HEAL_RANGE,radius))]});
 }
 
@@ -43,7 +45,7 @@ export function applyPartyPotion(game, target, healing, regeneration = 0) {
     if (positive(regeneration)) game.addBuff("regen",regeneration,5,"potion_pitcher");
     return;
   }
-  if (!game.standaloneParty) return;
+  if (!game.standaloneParty && !game.guildWar) return;
   // Do not put this targeted amount in legacy `heal`/`buffs`: older clients
   // would interpret those fields as an area heal and heal every party member.
   game.shareParty({src:"potion_pitcher",potion:{id:crypto.randomUUID(),to:target.mid,amount:healing,regen:regeneration}});
@@ -55,7 +57,7 @@ export function applyPartyPotion(game, target, healing, regeneration = 0) {
 export function consumePartySupport(game, effect) {
   if (!effect?.potion) return effect;
   const potion=effect.potion;
-  if (!game.standaloneParty || effect.src!=="potion_pitcher" || potion.to!==game.coop?.me
+  if ((!game.standaloneParty && !game.guildWar) || effect.src!=="potion_pitcher" || potion.to!==(game.guildWar??game.coop)?.me
     || typeof potion.id!=="string" || !/^[a-f\d]{8}-[a-f\d]{4}-[a-f\d]{4}-[a-f\d]{4}-[a-f\d]{12}$/i.test(potion.id) || !positive(potion.amount)
     || !Number.isFinite(potion.regen) || potion.regen<0 || potion.regen>1e9) return null;
   const seen=potionReceipts.get(game)??new Set();

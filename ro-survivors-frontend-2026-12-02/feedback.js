@@ -2,7 +2,7 @@
 // opens a short form that sends text to this site's own server
 // (POST /cloud/api/feedback, cloudflare/cloud/api.mjs). The GM reads it in /gm
 // under 意見回饋. Guests can send it too; a signed-in player's account name is
-// kept with it. Installed by cloud-save.js.
+// kept with it. Installed by fork-cloud-save.js.
 const MAX = 2000;
 
 export function installFeedback({ actions, call, translate: t, dialog, info }) {

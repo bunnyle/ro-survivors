@@ -1,0 +1,28 @@
+services:
+  guard:
+    image: node:24.23.0-alpine3.25
+    container_name: ro-game-guard
+    command: ["node", "--max-old-space-size=48", "/app/guard.mjs"]
+    user: "1000:1000"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+    cpus: 0.35
+    mem_limit: 96m
+    pids_limit: 48
+    logging:
+      driver: local
+      options:
+        max-size: "2m"
+        max-file: "2"
+    env_file: [turnstile.env]
+    environment:
+      GAME_KEY: ${GAME_KEY:?Set the public game key}
+    volumes:
+      - ./guard.mjs:/app/guard.mjs:ro
+    networks: [proxy]
+networks:
+  proxy:
+    external: true
+    name: xai-proxy

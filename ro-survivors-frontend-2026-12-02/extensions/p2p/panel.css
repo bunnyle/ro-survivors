@@ -1,0 +1,32 @@
+#ro-private-plaza {
+  width: min(440px, calc(100vw - 28px));
+  max-height: calc(100dvh - 32px);
+  box-sizing: border-box;
+  border: 1px solid var(--ro-border, #506a95);
+  border-radius: 12px;
+  padding: 0;
+  margin: auto;
+  color: var(--ro-text, #243959);
+  background: #f8faff;
+  box-shadow: 0 12px 40px #12274760;
+  font: 15px/1.55 system-ui, sans-serif;
+  user-select: text;
+}
+#ro-private-plaza::backdrop { background: #11213c99; }
+#ro-private-plaza [hidden] { display: none !important; }
+#ro-private-plaza header { display: flex; align-items: center; justify-content: space-between; padding: 6px 16px; }
+#p2p-close { border: 0; font-size: 24px; color: inherit; background: none; cursor: pointer; width: 36px; }
+#ro-private-plaza section { padding: 14px 18px 18px; }
+#ro-private-plaza p { margin: 0 0 12px; }
+#ro-private-plaza label { display: block; margin: 10px 0; font-weight: 600; }
+#ro-private-plaza textarea {
+  display: block; width: 100%; box-sizing: border-box; border-radius: 6px;
+  padding: 8px; margin: 5px 0; border: 1px solid #90a5c4; background: white; color: #1f345a;
+  font: 16px/1.4 monospace; user-select: text; resize: vertical; overflow-wrap: anywhere;
+}
+#ro-private-plaza .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+#ro-private-plaza .actions button { flex: 1; margin: 0; white-space: nowrap; min-height: 42px; }
+#ro-private-plaza #p2p-warning { display: block; margin-bottom: 12px; font-size: 13px; color: #774018; }
+#ro-private-plaza #p2p-note:not(:empty) { margin: 12px 0; color: #355984; font-weight: 600; }
+#ro-private-plaza #p2p-note:empty { display: none; }
+#lobby-place #p2p-room { pointer-events: auto; margin: 4px 0 0; }

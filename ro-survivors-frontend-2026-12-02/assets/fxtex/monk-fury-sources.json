@@ -1,0 +1,79 @@
+{
+  "sources": [
+    {
+      "file": "grf-content/data0/data/texture/effect/ring_red.tga",
+      "bytes": 16428,
+      "sha256": "cbbcb17ea6fde117d57d43c0eebfcc2054430eb852347bb1243f417dabc47a7b"
+    },
+    {
+      "file": "grf-content/data0/data/texture/effect/기류.tga",
+      "bytes": 262188,
+      "sha256": "aa579207a24fc98f9efe3b25a9b17685f04ca37af59d3bc77a58962a1b572f4c"
+    },
+    {
+      "file": "grf-content/data0/data/texture/effect/super1.bmp",
+      "bytes": 16944,
+      "sha256": "b46cc1b2d38c5e0a2ee2510f38d57004f70092150b7feb440e864bd455070fb5"
+    },
+    {
+      "file": "grf-content/data0/data/texture/effect/super2.bmp",
+      "bytes": 16976,
+      "sha256": "4fe3c234d6f1d511989849295aeb0795df160e01d80cc44390a37c2664cff9c3"
+    },
+    {
+      "file": "grf-content/data0/data/texture/effect/super3.bmp",
+      "bytes": 16460,
+      "sha256": "e41cc2816b7bf99c7e5d14d180f94d3dc52ac40df43d5ef89197e4d313fe0476"
+    },
+    {
+      "file": "grf-content/data0/data/texture/effect/super4.bmp",
+      "bytes": 16948,
+      "sha256": "d908c11b7fc88f7dc866cb63dc1299a61b95f7839d85e4b0205809cf7fc30b83"
+    },
+    {
+      "file": "grf-content/data0/data/texture/effect/super5.bmp",
+      "bytes": 16840,
+      "sha256": "0a8212a8f655f53d21f366edbdb39c92f168aa63c87cb47ec55bbd0f6f346fac"
+    },
+    {
+      "file": "grf-content/data0/data/wav/effect/mon_폭기.wav",
+      "bytes": 39302,
+      "sha256": "44880bc81813e2e1f62f4b9cea170b84aba83722713be2f096ad901ade5e608d"
+    }
+  ],
+  "outputs": [
+    {
+      "file": "fxtex/tex_fury_ring_red.png",
+      "sha256": "4a62a95f420f0d5745f63e6b91fb740f8eee01e7aab3fd132cf81169134bbafe"
+    },
+    {
+      "file": "fxtex/tex_fury_current.png",
+      "sha256": "0ae44e6c574615ba798b0d526d203cf5586f0f23ea497497a8031b77d529b9aa"
+    },
+    {
+      "file": "fxtex/tex_fury_super1.png",
+      "sha256": "c6ceb91785e1310c52baf8328564b12040662aaa1671837a6edca45a58a6ff0c"
+    },
+    {
+      "file": "fxtex/tex_fury_super2.png",
+      "sha256": "993092ea6d69894d54b2fb13a89e733428add9b7eb1d58b54ed8392a321f6fb1"
+    },
+    {
+      "file": "fxtex/tex_fury_super3.png",
+      "sha256": "84576715c0a17900bc372aee65837ff52aee4e211c0884f6eea1a6cf35061bb5"
+    },
+    {
+      "file": "fxtex/tex_fury_super4.png",
+      "sha256": "c2c3cfa8298fd6dc46d974802f1c3122fc0a1a0bb289bae2f8112acc9f12f76e"
+    },
+    {
+      "file": "fxtex/tex_fury_super5.png",
+      "sha256": "f863ba5c8859194a7b599998929e508b0782e65e17a5e7f29985cf0b03f4fcc5"
+    },
+    {
+      "file": "sounds/monk_fury.wav",
+      "sha256": "44880bc81813e2e1f62f4b9cea170b84aba83722713be2f096ad901ade5e608d"
+    }
+  ],
+  "notes": "Client pixels and audio. Magenta BMP key removed. Red tint, ring geometry and timing are applied at runtime."
+}

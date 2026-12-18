@@ -11,7 +11,9 @@
   "rules": [{ "type": "Text", "globs": ["**/*.html"], "fallthrough": true }],
   "alias": {
     "ws": "./cloudflare/node-shims.mjs",
-    "node:http": "./cloudflare/node-shims.mjs"
+    "node:http": "./cloudflare/node-shims.mjs",
+    // Guild wars need files on disk and the original author's guild accounts.
+    "./guild-war.mjs": "./cloudflare/guild-war-off.mjs"
   },
   "assets": {
     "directory": "./dist",
